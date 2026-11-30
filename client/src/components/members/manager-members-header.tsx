@@ -111,7 +111,7 @@ function MembersStatsBar({ summary }: { summary: MembersSummary }) {
           </div>
         );
       })}
-      <div className="col-span-2 flex items-center gap-3 rounded-xl border bg-card p-3 shadow-sm sm:col-span-1 sm:p-4">
+      <div className="flex items-center gap-3 rounded-xl border bg-card p-3 shadow-sm sm:p-4">
         <span className={cn(
           'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
           netBalance.tone === 'positive' && 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',

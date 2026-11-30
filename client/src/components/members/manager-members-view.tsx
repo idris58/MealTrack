@@ -178,7 +178,9 @@ export function ManagerMembersView() {
         return;
       }
       setProfilesError(null);
-      setProfiles((profilesResult.data ?? []).filter((p) => p.id !== user.id) as LinkedProfile[]);
+      // Keep the signed-in user's profile so their role badge renders on their own card.
+      // Role-change actions are guarded separately so a manager can never be demoted here.
+      setProfiles((profilesResult.data ?? []) as LinkedProfile[]);
     } catch (error) {
       setProfilesError(error instanceof Error ? error.message : 'Could not load member roles. Please try again.');
     }
