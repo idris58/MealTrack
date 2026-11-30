@@ -14,9 +14,11 @@ interface SyncBadgeProps {
   itemId?: string;
   show?: boolean;
   className?: string;
+  /** Icon-only presentation for dense grids where the label would add noise. */
+  compact?: boolean;
 }
 
-export function SyncBadge({ itemId, show, className }: SyncBadgeProps) {
+export function SyncBadge({ itemId, show, className, compact = false }: SyncBadgeProps) {
   const { pendingSyncIds } = useMealStatus();
 
   const isPending =
@@ -42,7 +44,7 @@ export function SyncBadge({ itemId, show, className }: SyncBadgeProps) {
         <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-500" />
       </span>
       <CloudUpload className="h-3 w-3 shrink-0" />
-      <span className="hidden sm:inline">Pending</span>
+      {!compact ? <span className="hidden sm:inline">Pending</span> : null}
     </span>
   );
 }
