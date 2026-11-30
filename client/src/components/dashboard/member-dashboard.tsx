@@ -61,17 +61,17 @@ import { getDepositDisplayKind } from '@/lib/deposit-display-kind';
 import { useNotice } from '@/lib/notice-context';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { getDayPeriod, getGreetingText, toDayKey } from '@/lib/date-utils';
+import { DashboardEmptyState, DashboardPanel } from '@/components/dashboard/dashboard-primitives';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Formatting helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
 function greeting(): { text: string; Icon: LucideIcon } {
-  const h = new Date().getHours();
-  if (h >= 5 && h < 12) return { text: 'Good morning', Icon: Sunrise };
-  if (h >= 12 && h < 17) return { text: 'Good afternoon', Icon: Sun };
-  if (h >= 17 && h < 21) return { text: 'Good evening', Icon: Sunset };
-  return { text: 'Good night', Icon: Moon };
+  const period = getDayPeriod();
+  const Icon = period === 'morning' ? Sunrise : period === 'afternoon' ? Sun : period === 'evening' ? Sunset : Moon;
+  return { text: getGreetingText(), Icon };
 }
 
 function relativeDay(iso: string) {
@@ -86,8 +86,6 @@ function relativeDay(iso: string) {
   }
 }
 
-const dayKey = (date: Date) => format(date, 'yyyy-MM-dd');
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Motion: a single count-up on the balance figure (respects reduced motion)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -95,42 +93,6 @@ const dayKey = (date: Date) => format(date, 'yyyy-MM-dd');
 // ─────────────────────────────────────────────────────────────────────────────
 // Small building blocks
 // ─────────────────────────────────────────────────────────────────────────────
-
-function Panel({
-  title,
-  hint,
-  icon: Icon,
-  action,
-  children,
-  className,
-}: {
-  title: string;
-  hint?: string;
-  icon?: LucideIcon;
-  action?: ReactNode;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={cn('rounded-2xl border bg-card p-4 shadow-sm sm:p-5', className)}>
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {Icon && (
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-              <Icon className="h-4 w-4" />
-            </span>
-          )}
-          <div className="min-w-0">
-            <h2 className="truncate font-heading text-base font-semibold leading-tight">{title}</h2>
-            {hint && <p className="mt-0.5 truncate text-xs text-muted-foreground">{hint}</p>}
-          </div>
-        </div>
-        {action}
-      </header>
-      {children}
-    </section>
-  );
-}
 
 function TextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -141,16 +103,6 @@ function TextLink({ href, children }: { href: string; children: ReactNode }) {
       <span className="text-emerald-700 dark:text-emerald-400">{children}</span>
       <ArrowRight className="h-3 w-3 text-emerald-700 dark:text-emerald-400" />
     </Link>
-  );
-}
-
-function Empty({ icon: Icon, title, body }: { icon: LucideIcon; title: string; body: string }) {
-  return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center">
-      <Icon className="h-5 w-5 text-muted-foreground/60" />
-      <p className="text-sm font-medium">{title}</p>
-      <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">{body}</p>
-    </div>
   );
 }
 
@@ -255,7 +207,7 @@ export function MemberDashboard() {
     // Meals by date
     const byDate = new Map<string, number>();
     for (const l of mealLogs) if (l.memberId === me.id) byDate.set(l.date, (byDate.get(l.date) ?? 0) + l.count);
-    const countOn = (d: Date) => byDate.get(dayKey(d)) ?? 0;
+    const countOn = (d: Date) => byDate.get(toDayKey(d)) ?? 0;
 
     // Runway: how many more days the surplus covers at the current pace
     const dailyMealCost = mealCost / elapsed;
@@ -456,7 +408,7 @@ export function MemberDashboard() {
 
       <div className="grid gap-5 lg:grid-cols-5 sm:gap-6">
         {/* ── Meal rhythm ───────────────────────────────────────────────── */}
-        <Panel
+        <DashboardPanel
           title="Meal rhythm"
           hint={view.streak > 1 ? `${view.streak}-day streak` : 'Your last 4 weeks'}
           icon={Utensils}
@@ -465,7 +417,7 @@ export function MemberDashboard() {
         >
           <div className="flex h-28 items-end gap-2" role="img" aria-label="Meals per day for the last 7 days">
             {view.week.map(({ date, count }) => (
-              <div key={dayKey(date)} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+              <div key={toDayKey(date)} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
                 <span className="text-xs font-medium tabular-nums text-muted-foreground">{count > 0 ? formatMealCount(count) : ''}</span>
                 <div className="flex w-full flex-1 items-end rounded-lg bg-muted/50">
                   <div
@@ -485,7 +437,7 @@ export function MemberDashboard() {
             <div className="grid grid-cols-7 gap-1.5">
               {view.cells.map(({ date, count, future, outside }) => (
                 <div
-                  key={dayKey(date)}
+                  key={toDayKey(date)}
                   title={future ? undefined : `${format(date, 'EEE d MMM')}: ${count > 0 ? `${formatMealCount(count)} meal${count === 1 ? '' : 's'}` : 'no meals'}`}
                   className={cn(
                     'aspect-square rounded-md',
@@ -501,10 +453,10 @@ export function MemberDashboard() {
               More
             </div>
           </div>
-        </Panel>
+        </DashboardPanel>
 
         {/* ── Where it goes ─────────────────────────────────────────────── */}
-        <Panel title="Where your money goes" hint="And how you compare" icon={ShoppingBag} className="lg:col-span-2">
+        <DashboardPanel title="Where your money goes" hint="And how you compare" icon={ShoppingBag} className="lg:col-span-2">
           <div className="flex items-center gap-4">
             <SplitDonut meal={view.mealCost} utility={view.utilityCost} />
             <ul className="min-w-0 flex-1 space-y-2.5 text-sm">
@@ -525,14 +477,14 @@ export function MemberDashboard() {
               You account for <b className="text-foreground">{view.share.toFixed(0)}%</b> of all meals and rank <b className="text-foreground">#{view.rank}</b> of {members.length}.
             </p>
           )}
-        </Panel>
+        </DashboardPanel>
       </div>
 
       {/* ── Activity ────────────────────────────────────────────────────── */}
       <div className="grid gap-5 lg:grid-cols-2 sm:gap-6">
-        <Panel title="Your deposits" hint="Latest five" icon={Wallet} action={<TextLink href="/app/members">Full ledger</TextLink>}>
+        <DashboardPanel title="Your deposits" hint="Latest five" icon={Wallet} action={<TextLink href="/app/members">Full ledger</TextLink>}>
           {recentDeposits.length === 0 ? (
-            <Empty icon={Wallet} title="No deposits yet" body="When your manager records a payment from you, it appears here." />
+            <DashboardEmptyState icon={Wallet} title="No deposits yet" body="When your manager records a payment from you, it appears here." />
           ) : (
             <ul className="divide-y">
               {recentDeposits.map((d) => {
@@ -556,11 +508,11 @@ export function MemberDashboard() {
               })}
             </ul>
           )}
-        </Panel>
+        </DashboardPanel>
 
-        <Panel title="Latest mess expenses" hint="Everything is visible to everyone" icon={Receipt} action={<TextLink href="/app/expenses">All expenses</TextLink>}>
+        <DashboardPanel title="Latest mess expenses" hint="Everything is visible to everyone" icon={Receipt} action={<TextLink href="/app/expenses">All expenses</TextLink>}>
           {recentExpenses.length === 0 ? (
-            <Empty icon={Receipt} title="No expenses yet" body="Grocery and bill entries from your manager will appear here." />
+            <DashboardEmptyState icon={Receipt} title="No expenses yet" body="Grocery and bill entries from your manager will appear here." />
           ) : (
             <ul className="divide-y">
               {recentExpenses.map((e) => (
@@ -577,7 +529,7 @@ export function MemberDashboard() {
               ))}
             </ul>
           )}
-        </Panel>
+        </DashboardPanel>
       </div>
     </div>
   );

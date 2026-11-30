@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import * as AccordionPrimitive from '@radix-ui/react-accordion';
 import { eachDayOfInterval, format, parseISO, startOfDay } from 'date-fns';
-import { Archive, Check, ChevronDown, History, Lock, Pencil, Plus, ScrollText, ShoppingBag, Trash2, Utensils, Wallet, Zap, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
+import { Archive, Check, ChevronDown, History, Lock, Plus, ScrollText, ShoppingBag, Trash2, Utensils, Wallet, Zap, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
 import { Link } from 'wouter';
 
 import { useCycleDetails, useMealActions, useMealCycles, type Cycle, type CycleDetails, type Expense } from '@/lib/meal-context';
-import { formatCurrency, formatMealCount } from '@/lib/display-format';
+import { formatCurrency, formatMealCount, formatRoundedAbsoluteAmount } from '@/lib/display-format';
 import { useAuth } from '@/lib/auth-context';
 import { cleanCurrencyFloat, computeSettlementSummary } from '@/lib/settlement-math';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -25,9 +25,10 @@ import { MealCountEditor } from '@/components/meal-count-editor';
 import { ExpenseForm } from '@/components/expense-form';
 import { PageHeader } from '@/components/page-header';
 import { runMutation } from '@/lib/run-mutation';
+import { ExpenseRow } from '@/components/expense-row';
 
 function formatBalance(amount: number) {
-  return `${amount >= 0 ? '+' : '-'}${Math.round(Math.abs(amount))}`;
+  return `${amount >= 0 ? '+' : '-'}${formatRoundedAbsoluteAmount(amount)}`;
 }
 
 const DELETE_GRACE_MS = 10 * 1000;
@@ -215,43 +216,7 @@ function PendingCycleCard({ details }: { details: CycleDetails }) {
   };
 
   const renderPendingExpenseRow = (expense: Expense, onEdit?: () => void) => (
-    <div className="flex items-center justify-between rounded-lg border bg-card p-4">
-      <div className="flex min-w-0 items-center gap-4">
-        <div
-          className={cn(
-            'rounded-full p-2',
-            expense.type === 'meal'
-              ? 'bg-emerald-100 text-emerald-600'
-              : 'bg-slate-100 text-slate-600',
-          )}
-        >
-          {expense.type === 'meal' ? (
-            <ShoppingBag className="h-5 w-5" />
-          ) : (
-            <Zap className="h-5 w-5" />
-          )}
-        </div>
-        <div className="min-w-0">
-          <p className="truncate font-medium">{expense.description}</p>
-          <p className="text-xs text-muted-foreground">
-            {format(parseISO(expense.date), 'MMM d, yyyy')} • Shopped by {expense.shoppedBy}
-          </p>
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-3">
-        <div className="text-right">
-          <p className="font-bold">{formatCurrency(expense.amount)}</p>
-          <Badge variant="secondary" className="text-xs uppercase">
-            {expense.type}
-          </Badge>
-        </div>
-        {onEdit ? (
-          <Button variant="outline" size="icon" onClick={onEdit} aria-label="Edit expense">
-            <Pencil className="h-4 w-4" />
-          </Button>
-        ) : null}
-      </div>
-    </div>
+    <ExpenseRow variant="compact" expense={expense} onEdit={onEdit} />
   );
   return (
     <AccordionItem value={details.cycle.id} className="rounded-2xl border bg-card shadow-sm">

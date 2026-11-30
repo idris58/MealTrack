@@ -3,16 +3,15 @@ import type { ReactNode } from 'react';
 import { Link } from 'wouter';
 import { useMealActions, useMealCycles, useMealMembers, useMealRows, Expense } from '@/lib/meal-context';
 import { useAuth } from '@/lib/auth-context';
-import { format, parseISO } from 'date-fns';
-import { Badge } from '@/components/ui/badge';
+import { formatCurrency as formatExpenseCurrency } from '@/lib/display-format';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import { ShoppingBag, Zap, ChartPie, Plus, Pencil, DollarSign, Search, Play } from 'lucide-react';
+import { ShoppingBag, ChartPie, Plus, DollarSign, Search, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { UndoDeleteGhost } from '@/components/undo-delete-ghost';
-import { SyncBadge } from '@/components/sync-badge';
+import { ExpenseRow as SharedExpenseRow } from '@/components/expense-row';
 import { ExpenseForm } from '@/components/expense-form';
 import { PageHeader } from '@/components/page-header';
 import { toast } from 'sonner';
@@ -25,42 +24,6 @@ type DeletedExpenseGhost = {
   typeIndex: number;
   expiresAt: number;
 };
-
-function ExpenseRow({ expense, onEdit, shopperName }: { expense: Expense; onEdit?: () => void; shopperName?: string }) {
-  return (
-    <div className="flex items-center justify-between rounded-lg border bg-card p-3.5 transition-shadow hover:shadow-sm sm:p-4">
-      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-        <div className={`shrink-0 rounded-full p-2 ${expense.type === 'meal' ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-600'}`}>
-          {expense.type === 'meal' ? <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" /> : <Zap className="h-4 w-4 sm:h-5 sm:w-5" />}
-        </div>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="truncate text-sm font-medium sm:text-base">{expense.description}</p>
-            <SyncBadge itemId={expense.id} />
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            <span>{format(parseISO(expense.date), 'MMM d, yyyy')}</span>
-            <span>•</span>
-            <span className="max-w-48 truncate">Shopped by {shopperName ?? expense.shoppedBy}</span>
-          </div>
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-        {onEdit ? (
-          <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={onEdit} aria-label="Edit expense">
-            <Pencil className="h-3.5 w-3.5" />
-          </Button>
-        ) : null}
-        <div className="text-right">
-          <p className="font-heading text-sm font-bold sm:text-base">৳{expense.amount.toFixed(0)}</p>
-          <Badge variant="secondary" className="text-xs uppercase tracking-wider">
-            {expense.type === 'meal' ? 'Meal' : 'Utility'}
-          </Badge>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 const VIRTUAL_ROW_HEIGHT = 86;
 const VIRTUAL_THRESHOLD = 40;
@@ -201,9 +164,9 @@ export default function Expenses() {
     isGhost: row.type === 'deleted',
     render: () => row.type === 'deleted' ? (
       <UndoDeleteGhost message={`Expense '${row.ghost.expense.description}' deleted.`} expiresAt={row.ghost.expiresAt} onUndo={() => void handleUndoExpense(row.ghost.expense.id)} onExpired={() => setDeletedExpenses((prev) => prev.filter((entry) => entry.expense.id !== row.ghost.expense.id))}>
-        <ExpenseRow expense={row.ghost.expense} shopperName={row.ghost.expense.shoppedByMemberId ? members.find((member) => member.id === row.ghost.expense.shoppedByMemberId)?.name : undefined} />
+        <SharedExpenseRow variant="standard" showSyncBadge expense={row.ghost.expense} shopperName={row.ghost.expense.shoppedByMemberId ? members.find((member) => member.id === row.ghost.expense.shoppedByMemberId)?.name : undefined} formatAmount={(amount) => formatExpenseCurrency(amount, 0)} />
       </UndoDeleteGhost>
-    ) : <ExpenseRow expense={row.expense} shopperName={row.expense.shoppedByMemberId ? members.find((member) => member.id === row.expense.shoppedByMemberId)?.name : undefined} onEdit={canManageExpenses ? () => setEditingExpense(row.expense) : undefined} />,
+    ) : <SharedExpenseRow variant="standard" showSyncBadge expense={row.expense} shopperName={row.expense.shoppedByMemberId ? members.find((member) => member.id === row.expense.shoppedByMemberId)?.name : undefined} onEdit={canManageExpenses ? () => setEditingExpense(row.expense) : undefined} formatAmount={(amount) => formatExpenseCurrency(amount, 0)} />,
   })), [canManageExpenses, handleUndoExpense, members, rows]);
 
   const tabLabels: Record<TabFilter, string> = { all: 'All', meal: 'Meals', utility: 'Utility' };

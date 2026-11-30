@@ -6,6 +6,7 @@ import { readOfflineSnapshot, writeOfflineSnapshot } from './offline-cache';
 import { broadcastSharedUpdate } from './shared-update';
 import { triggerDepositPush } from './push-triggers';
 import { withRequestTimeout } from './request-retry';
+import { getDefaultCycleName } from '@/lib/date-utils';
 import {
   useChangelog,
 } from '@/hooks/use-changelog';
@@ -414,7 +415,7 @@ async function ensureMemberJoinDates(messId: string, memberRows: MemberRow[]): P
 function mapCycleRows(cycleRows: CycleRow[]): Cycle[] {
   return cycleRows.map((cycle) => ({
     id: cycle.id,
-    name: cycle.name || getDefaultCycleBaseName(cycle.started_at),
+    name: cycle.name || getDefaultCycleName(cycle.started_at),
     status: cycle.status,
     startedAt: cycle.started_at,
     closedAt: cycle.closed_at,
@@ -433,21 +434,6 @@ function mergeRowsById<T extends { id: string }>(current: T[], changed: T[]): T[
 
 function toAvatar(name: string, fallback?: string | null) {
   return fallback || name.substring(0, 2).toUpperCase();
-}
-
-function getCycleSeasonName(dateValue: string | Date) {
-  const month = dateValue instanceof Date ? dateValue.getMonth() : new Date(dateValue).getMonth();
-
-  if (month >= 2 && month <= 4) return 'Spring';
-  if (month >= 5 && month <= 7) return 'Summer';
-  if (month >= 8 && month <= 10) return 'Fall';
-  return 'Winter';
-}
-
-function getDefaultCycleBaseName(dateValue: string | Date) {
-  const date = dateValue instanceof Date ? dateValue : new Date(dateValue);
-  const year = String(date.getFullYear()).slice(-2);
-  return `Meal ${getCycleSeasonName(date)}-${year}`;
 }
 
 export function MealProvider({ children }: { children: ReactNode }) {
@@ -996,7 +982,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
     }
     const cycle: Cycle = {
       id: row.id,
-      name: row.name || getDefaultCycleBaseName(row.started_at),
+      name: row.name || getDefaultCycleName(row.started_at),
       status: row.status,
       startedAt: row.started_at,
       closedAt: row.closed_at,

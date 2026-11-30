@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
-  addDays,
   differenceInCalendarDays,
   format,
   isToday,
@@ -37,7 +36,7 @@ import { useMealCycles, useMealMembers, useMealRows, useMealStats, type CycleDep
 import { useCountUp } from '@/hooks/use-count-up';
 import { formatMoney as money, formatSignedMoney as signed } from '@/lib/display-format';
 import { getDepositDisplayKind, type DepositDisplayKind } from '@/lib/deposit-display-kind';
-import { computeMemberCosts } from '@shared/cycle-math';
+import { toDayKey } from '@/lib/date-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -68,7 +67,6 @@ function safeParse(iso: string) {
   }
 }
 
-const dayKey = (date: Date) => format(date, 'yyyy-MM-dd');
 const roundUp10 = (value: number) => Math.ceil(value / 10) * 10;
 
 async function copyText(text: string, success: string) {
@@ -220,7 +218,7 @@ type Filter = 'all' | Kind;
 export function MemberDepositsView() {
   const { profile } = useAuth();
   const { members, getMemberStats } = useMealMembers();
-  const { deposits, mealLogs } = useMealRows();
+  const { deposits } = useMealRows();
   const { activeCycle } = useMealCycles();
   const { stats } = useMealStats();
 
@@ -268,27 +266,8 @@ export function MemberDepositsView() {
     const burn = mealCost / elapsed;
     const runway = balance > 0 && burn > 0 ? Math.floor(balance / burn) : null;
 
-    // Balance journey
-    const mealsByDay = new Map<string, number>();
-    for (const l of mealLogs) if (l.memberId === me.id) mealsByDay.set(l.date, (mealsByDay.get(l.date) ?? 0) + l.count);
-    const paidByDay = new Map<string, number>();
-    for (const d of mine) {
-      const k = dayKey(safeParse(d.createdAt));
-      paidByDay.set(k, (paidByDay.get(k) ?? 0) + d.amount);
-    }
-    let cm = 0;
-    let cd = 0;
-    const series = Array.from({ length: elapsed }, (_, i) => {
-      const day = addDays(start, i);
-      const k = dayKey(day);
-      cm += mealsByDay.get(k) ?? 0;
-      cd += paidByDay.get(k) ?? 0;
-      const dayCost = computeMemberCosts(cm, rate, utilityCost).totalCost;
-      return { label: format(day, 'd MMM'), value: cd - dayCost };
-    });
-
-    return { mine, running, net, paidIn, carriedBalance, takenOut, payments, lastPayment, rate, mealCost, utilityCost, cost, balance, burn, runway, series, elapsed };
-  }, [me, activeCycle, deposits, mealLogs, stats, getMemberStats]);
+    return { mine, running, net, paidIn, carriedBalance, takenOut, payments, lastPayment, rate, mealCost, utilityCost, cost, balance, burn, runway, elapsed };
+  }, [me, activeCycle, deposits, stats, getMemberStats]);
 
   const shown = useCountUp(v?.balance ?? 0);
 
@@ -304,7 +283,7 @@ export function MemberDepositsView() {
     const out: Array<{ key: string; date: Date; items: CycleDeposit[]; net: number }> = [];
     for (const d of list) {
       const date = safeParse(d.createdAt);
-      const key = dayKey(date);
+      const key = toDayKey(date);
       const last = out[out.length - 1];
       if (last && last.key === key) {
         last.items.push(d);

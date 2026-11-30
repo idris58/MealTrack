@@ -2,6 +2,7 @@ import { useCallback, useRef, type Dispatch, type SetStateAction } from 'react';
 
 import { supabase } from '@/lib/supabase';
 import { triggerSettlementPendingPush } from '@/lib/push-triggers';
+import { getDefaultCycleName } from '@/lib/date-utils';
 import { computeCycleMath } from '@shared/cycle-math';
 import type { ChangelogEntry, Cycle, CycleDeposit, CycleDetails, Expense, MealLog, Member, SnapshotMember } from '@/lib/meal-types';
 
@@ -25,13 +26,6 @@ type Options = {
   reload: () => void;
   broadcast: () => void;
 };
-
-function defaultCycleName(date: string | Date) {
-  const value = date instanceof Date ? date : new Date(date);
-  const month = value.getMonth();
-  const season = month >= 2 && month <= 4 ? 'Spring' : month >= 5 && month <= 7 ? 'Summer' : month >= 8 && month <= 10 ? 'Fall' : 'Winter';
-  return `Meal ${season}-${String(value.getFullYear()).slice(-2)}`;
-}
 
 export function useCycles(options: Options) {
   const latest = useRef(options);
@@ -115,7 +109,7 @@ export function useCycles(options: Options) {
 
   const suggestCycleName = useCallback((date?: Date) => {
     const { cycles } = latest.current;
-    const base = defaultCycleName(date ?? new Date());
+    const base = getDefaultCycleName(date ?? new Date());
     const names = new Set(cycles.map((cycle) => cycle.name.trim().toLowerCase()));
     if (!names.has(base.toLowerCase())) return base;
     let suffix = 1;
@@ -152,7 +146,7 @@ export function useCycles(options: Options) {
     if (!userId || !messId) return;
     const { data, error } = await supabase.from('cycles').update({ deleted_at: null, delete_expires_at: null }).eq('id', cycleId).eq('mess_id', messId).eq('status', 'closed').not('deleted_at', 'is', null).select('id, name, status, started_at, closed_at, finalized_at, members_snapshot, settlement_snapshot').maybeSingle();
     if (error) throw new Error('Unable to restore the cycle. Please try again.');
-    if (data) setCycles((previous) => previous.some((cycle) => cycle.id === data.id) ? previous : [{ id: data.id, name: data.name ?? defaultCycleName(data.started_at), status: data.status, startedAt: data.started_at, closedAt: data.closed_at, finalizedAt: data.finalized_at, membersSnapshot: data.members_snapshot, settlementSnapshot: data.settlement_snapshot }, ...previous]);
+    if (data) setCycles((previous) => previous.some((cycle) => cycle.id === data.id) ? previous : [{ id: data.id, name: data.name ?? getDefaultCycleName(data.started_at), status: data.status, startedAt: data.started_at, closedAt: data.closed_at, finalizedAt: data.finalized_at, membersSnapshot: data.members_snapshot, settlementSnapshot: data.settlement_snapshot }, ...previous]);
     reload();
   }, []);
 

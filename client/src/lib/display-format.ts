@@ -31,3 +31,7 @@ export function formatSignedMoney(value: number, fractionDigits = 2) {
 export function formatWholeCurrency(value: number) {
   return formatCurrency(value, 0);
 }
+
+export function formatRoundedAbsoluteAmount(value: number) {
+  return String(Math.round(Math.abs(value)));
+}

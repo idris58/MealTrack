@@ -11,13 +11,11 @@ import {
   ShoppingBag,
   Users,
   UtensilsCrossed,
-  Zap,
 } from "lucide-react";
 import { eachDayOfInterval, format, parseISO, startOfDay } from "date-fns";
 import { useLocation } from "wouter";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PwaInstallButton } from "@/components/pwa-install-button";
@@ -28,8 +26,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSharedPushNotifications } from "@/lib/push-notifications";
 import { useMarqueeDuration } from "@/hooks/use-marquee-duration";
 import { cn } from "@/lib/utils";
-import { formatMealCount, formatWholeCurrency as formatCurrency } from "@/lib/display-format";
+import { formatMealCount, formatRoundedAbsoluteAmount, formatWholeCurrency as formatCurrency } from "@/lib/display-format";
 import { MealLogTable } from "@/components/meal-log-table";
+import { ExpenseRow } from "@/components/expense-row";
 
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
@@ -92,7 +91,7 @@ type SharedPayload = {
 };
 
 function formatBalance(amount: number) {
-  return `\u09F3${Math.round(Math.abs(amount))}`;
+  return `\u09F3${formatRoundedAbsoluteAmount(amount)}`;
 }
 
 function formatCycleStatus(status: SharedPayload["cycle"]["status"]) {
@@ -1034,41 +1033,7 @@ export default function SharedPage({ token }: { token: string }) {
                           )}
                         >
                           {expenses.map((expense) => (
-                            <div
-                              key={expense.id}
-                              className="flex items-center justify-between rounded-lg border bg-card p-4"
-                            >
-                              <div className="flex items-center gap-4">
-                                <div
-                                  className={cn(
-                                    "rounded-full p-2",
-                                    expense.type === "meal"
-                                      ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400"
-                                      : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
-                                  )}
-                                >
-                                  {expense.type === "meal" ? (
-                                    <ShoppingBag className="h-5 w-5" />
-                                  ) : (
-                                    <Zap className="h-5 w-5" />
-                                  )}
-                                </div>
-                                <div>
-                                  <p className="font-medium">{expense.description}</p>
-                                  <p className="text-xs text-muted-foreground">
-                                    {format(parseISO(expense.date), "MMM d, yyyy")} • Shopped by {expense.shoppedBy}
-                                  </p>
-                                </div>
-                              </div>
-                              <div className="text-right">
-                                <p className="font-heading font-bold">
-                                  {formatCurrency(expense.amount)}
-                                </p>
-                                <Badge variant="secondary" className="text-xs uppercase">
-                                  {expense.type}
-                                </Badge>
-                              </div>
-                            </div>
+                            <ExpenseRow key={expense.id} variant="shared" expense={expense} formatAmount={formatCurrency} />
                           ))}
                         </div>
                         <Card className="border-dashed">

@@ -53,6 +53,8 @@ import { normalizeBengaliDigits } from '@/lib/localized-number';
 import { formatMealCount, formatMoney, formatSignedMoney } from '@/lib/display-format';
 import { useCountUp } from '@/hooks/use-count-up';
 import { cn } from '@/lib/utils';
+import { getGreetingText, toDayKey } from '@/lib/date-utils';
+import { DashboardEmptyState, DashboardPanel } from '@/components/dashboard/dashboard-primitives';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -71,17 +73,7 @@ import { toast } from 'sonner';
 
 const money = (n: number, digits = 0) => formatMoney(n, digits);
 const signedMoney = (n: number, digits = 0) => formatSignedMoney(n, digits);
-const dayKey = (d: Date) => format(d, 'yyyy-MM-dd');
 const validAmount = /^[0-9\u09E6-\u09EF]*\.?[0-9\u09E6-\u09EF]*$/;
-
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 5) return 'Working late';
-  if (h < 12) return 'Good morning';
-  if (h < 17) return 'Good afternoon';
-  if (h < 21) return 'Good evening';
-  return 'Good night';
-}
 
 /** Settings is lazy-loaded, so wait for the target section to exist before scrolling. */
 function scrollWhenReady(id: string, tries = 25) {
@@ -97,42 +89,6 @@ function scrollWhenReady(id: string, tries = 25) {
 // Presentational pieces
 // ─────────────────────────────────────────────────────────────────────────────
 
-function Panel({
-  title,
-  hint,
-  icon: Icon,
-  action,
-  children,
-  className,
-}: {
-  title: string;
-  hint?: string;
-  icon?: LucideIcon;
-  action?: ReactNode;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={cn('rounded-2xl border bg-card p-4 shadow-sm sm:p-5', className)}>
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {Icon && (
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-              <Icon className="h-4 w-4" />
-            </span>
-          )}
-          <div className="min-w-0">
-            <h2 className="truncate font-heading text-base font-semibold leading-tight">{title}</h2>
-            {hint && <p className="mt-0.5 truncate text-xs text-muted-foreground">{hint}</p>}
-          </div>
-        </div>
-        {action}
-      </header>
-      {children}
-    </section>
-  );
-}
-
 function LinkAction({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
@@ -142,16 +98,6 @@ function LinkAction({ href, children }: { href: string; children: ReactNode }) {
       {children}
       <ArrowRight className="h-3 w-3" />
     </Link>
-  );
-}
-
-function EmptyBlock({ icon: Icon, title, body }: { icon: LucideIcon; title: string; body: string }) {
-  return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center">
-      <Icon className="h-5 w-5 text-muted-foreground/60" />
-      <p className="text-sm font-medium">{title}</p>
-      <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">{body}</p>
-    </div>
   );
 }
 
@@ -376,7 +322,7 @@ export function ManagerDashboard() {
     const today = startOfDay(new Date());
     const start = startOfDay(parseISO(activeCycle.startedAt));
     const elapsed = Math.min(400, Math.max(1, differenceInCalendarDays(today, start) + 1));
-    const keys = Array.from({ length: elapsed }, (_, i) => dayKey(addDays(start, i)));
+    const keys = Array.from({ length: elapsed }, (_, i) => toDayKey(addDays(start, i)));
     const indexByKey = new Map(keys.map((key, index) => [key, index]));
     const idxOf = (key: string) => {
       const i = indexByKey.get(key);
@@ -386,7 +332,7 @@ export function ManagerDashboard() {
 
     const days = keys.map((k) => ({ key: k, meal: 0, fixed: 0, deposits: 0, meals: 0 }));
     for (const e of expenses) days[idxOf(e.date.slice(0, 10))][e.type === 'meal' ? 'meal' : 'fixed'] += e.amount;
-    for (const d of deposits) days[idxOf(dayKey(parseISO(d.createdAt)))].deposits += d.amount;
+    for (const d of deposits) days[idxOf(toDayKey(parseISO(d.createdAt)))].deposits += d.amount;
     for (const l of mealLogs) days[idxOf(l.date.slice(0, 10))].meals += l.count;
 
     let cumMealExp = 0;
@@ -409,7 +355,7 @@ export function ManagerDashboard() {
 
     const todaySpent = days[elapsed - 1].meal + days[elapsed - 1].fixed;
 
-    const todayKey = dayKey(today);
+    const todayKey = toDayKey(today);
     const todayLogs = mealLogs.filter((l) => l.date.slice(0, 10) === todayKey && l.count > 0);
     const todayByMember = new Map(todayLogs.map((l) => [l.memberId, l.count]));
     const todayMeals = todayLogs.reduce((s, l) => s + l.count, 0);
@@ -562,7 +508,7 @@ export function ManagerDashboard() {
         <div className="min-w-0">
           <p className="text-sm text-muted-foreground">{format(new Date(), 'EEEE, d MMMM')}</p>
           <h1 className="mt-1 truncate font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-            {greeting()}, {firstName}
+            {getGreetingText('Working late')}, {firstName}
           </h1>
           {activeCycle && v ? (
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -702,7 +648,7 @@ export function ManagerDashboard() {
           <Kpi label="Total collected" value={money(stats.totalDeposits)} sub={`${members.length} active members`} icon={Wallet} accent="bg-amber-500/10 text-amber-600" />
         </div>
         </div>
-        <Panel
+        <DashboardPanel
           title="Needs attention"
           hint={attention.length ? `${attention.length} item${attention.length === 1 ? '' : 's'} to review` : 'Nothing urgent'}
           icon={AlertTriangle}
@@ -745,12 +691,12 @@ export function ManagerDashboard() {
               {showAllAttention ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             </button>
           )}
-        </Panel>
+        </DashboardPanel>
       </div>
 
       {/* Ledger + today */}
       <div className="grid gap-5 lg:grid-cols-12 sm:gap-6">
-        <Panel
+        <DashboardPanel
           title="Member balances"
           hint={v.dues.length ? `${v.dues.length} owing ${money(v.totalDue)}` : 'Everyone is in credit'}
           icon={Users}
@@ -767,7 +713,7 @@ export function ManagerDashboard() {
           )}
         >
           {v.ledger.length === 0 ? (
-            <EmptyBlock icon={Users} title="No members yet" body="Add or invite members to start tracking balances." />
+            <DashboardEmptyState icon={Users} title="No members yet" body="Add or invite members to start tracking balances." />
           ) : (
             <ul className="max-h-[26rem] divide-y overflow-y-auto overscroll-y-auto pr-1">
               {v.ledger.map((r) => {
@@ -802,9 +748,9 @@ export function ManagerDashboard() {
               })}
             </ul>
           )}
-        </Panel>
+        </DashboardPanel>
 
-        <Panel
+        <DashboardPanel
           title="Today's meals"
           hint={v.hasLogToday ? `${formatMealCount(v.todayMeals)} meals · ${v.todayByMember.size}/${members.length} eating` : 'Not logged yet'}
           icon={Utensils}
@@ -812,7 +758,7 @@ export function ManagerDashboard() {
           action={canOperateMeals ? <button type="button" onClick={() => setMealOpen(true)} className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400">{v.hasLogToday ? 'Edit' : 'Log now'}</button> : undefined}
         >
           {members.length === 0 ? (
-            <EmptyBlock icon={Users} title="No members" body="Add members before logging meals." />
+            <DashboardEmptyState icon={Users} title="No members" body="Add members before logging meals." />
           ) : (
             <>
               <div className="mb-4">
@@ -838,11 +784,11 @@ export function ManagerDashboard() {
               </ul>
             </>
           )}
-        </Panel>
+        </DashboardPanel>
       </div>
 
       {/* Feed */}
-      <Panel
+      <DashboardPanel
         title="Recent"
         hint={feedTab === 'activity' ? 'Latest changes by your team' : 'Latest expenses in this cycle'}
         icon={ScrollText}
@@ -859,7 +805,7 @@ export function ManagerDashboard() {
       >
         {feedTab === 'activity' ? (
           recentActivity.length === 0 ? (
-            <EmptyBlock icon={ScrollText} title="No activity yet" body="Meal logs, expenses and deposits will show up here as your team works." />
+            <DashboardEmptyState icon={ScrollText} title="No activity yet" body="Meal logs, expenses and deposits will show up here as your team works." />
           ) : (
             <ul className="divide-y">
               {recentActivity.map((e) => {
@@ -881,7 +827,7 @@ export function ManagerDashboard() {
             </ul>
           )
         ) : recentExpenses.length === 0 ? (
-          <EmptyBlock icon={Receipt} title="No expenses yet" body="Grocery and bill entries will appear here." />
+          <DashboardEmptyState icon={Receipt} title="No expenses yet" body="Grocery and bill entries will appear here." />
         ) : (
           <ul className="divide-y">
             {recentExpenses.map((e) => (
@@ -898,7 +844,7 @@ export function ManagerDashboard() {
             ))}
           </ul>
         )}
-      </Panel>
+      </DashboardPanel>
 
       {/* Dialogs */}
       <Dialog open={expenseOpen} onOpenChange={setExpenseOpen}>
