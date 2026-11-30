@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
-  BellRing,
   CalendarDays,
   CheckCircle2,
   Clock,
@@ -65,30 +64,6 @@ function createShareToken() {
   const randomValues = new Uint8Array(SHARE_TOKEN_LENGTH);
   crypto.getRandomValues(randomValues);
   return Array.from(randomValues, (value) => SHARE_TOKEN_ALPHABET[value % SHARE_TOKEN_ALPHABET.length]).join('');
-}
-
-// ── Section Navigation ───────────────────────────────────────────────────────
-
-function SettingsNavigation({ canManageCycles, canViewSharing }: { canManageCycles: boolean; canViewSharing: boolean }) {
-  const items = [
-    ...(canManageCycles ? [{ href: '#cycle-operations', icon: RefreshCcw, label: 'Cycle' }] : []),
-    ...(canViewSharing ? [{ href: '#public-access', icon: Share2, label: 'Sharing' }] : []),
-    { href: '#notice-board', icon: Megaphone, label: 'Notices' },
-    { href: '#notifications', icon: BellRing, label: 'Alerts' },
-  ];
-
-  return (
-    <nav aria-label="Settings sections" className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-      <div className="flex min-w-max gap-2">
-        {items.map(({ href, icon: Icon, label }) => (
-          <a key={href} href={href} className="inline-flex min-h-10 items-center gap-2 rounded-xl border bg-card px-3 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Icon className="h-4 w-4 text-primary" />
-            {label}
-          </a>
-        ))}
-      </div>
-    </nav>
-  );
 }
 
 // ── Cycle Management Card ─────────────────────────────────────────────────────
@@ -889,8 +864,6 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-8 pb-16 sm:space-y-10 sm:pb-20">
       <PageHeader icon={Settings2} title="Settings" description="Manage your cycle, shared view, notices, and reminders from one place." />
-
-      <SettingsNavigation canManageCycles={canManageCycles} canViewSharing={canViewSharing} />
 
       {canManageCycles && (
         <section id="cycle-operations" className="scroll-mt-20">
