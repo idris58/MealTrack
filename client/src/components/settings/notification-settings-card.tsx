@@ -212,7 +212,7 @@ export function NotificationSettingsCard() {
                     <input
                       type="time"
                       value={reminderTime}
-                      disabled={isBlocked || preferencesLoading}
+                      disabled={isBlocked || !globalEnabled || preferencesLoading}
                       onChange={(event) => handleReminderTimeChange(event.target.value)}
                       onBlur={handleReminderTimeBlur}
                       className="mt-1 flex h-10 w-full rounded-md border bg-background px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"

@@ -1485,6 +1485,11 @@ $$;
 revoke all on function public.claim_meal_log_reminders(text) from public, anon, authenticated;
 grant execute on function public.claim_meal_log_reminders(text) to service_role;
 
+-- Remove category preferences now that notification delivery uses one master toggle.
+update public.profiles
+set notification_preferences = notification_preferences - 'categories'
+where notification_preferences ? 'categories';
+
 -- Fetch rows for a requested cycle set, or perform a recovery sync when the
 -- cycle array is NULL. Recovery returns roster/cycle/notice/meal-off metadata
 -- plus only financial rows newer than the supplied watermark. The short client
