@@ -5,7 +5,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 
-import { useMealActions, useMealMembers, type Expense } from '@/lib/meal-context';
+import { useMealActions, useMealMembers, useMessSettings, type Expense } from '@/lib/meal-context';
+import { getDateInTimeZone } from '@/lib/date-utils';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -48,7 +49,8 @@ type ExpenseFormProps = {
 export function ExpenseForm({ mode, expense, cycleId, allowNegativeAmount = false, onClose, onDeleted }: ExpenseFormProps) {
   const { addExpense, updateExpense, deleteExpense } = useMealActions();
   const { members } = useMealMembers();
-  const [date, setDate] = useState<Date>(expense ? parseISO(expense.date) : new Date());
+  const { timezone } = useMessSettings();
+  const [date, setDate] = useState<Date>(expense ? parseISO(expense.date) : getDateInTimeZone(new Date(), timezone));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const form = useForm<ExpenseFields>({
@@ -77,8 +79,8 @@ export function ExpenseForm({ mode, expense, cycleId, allowNegativeAmount = fals
       shoppedBy: expense?.shoppedBy ?? '',
       shoppedByMemberId: expense?.shoppedByMemberId ?? null,
     });
-    setDate(expense ? parseISO(expense.date) : new Date());
-  }, [expense, form]);
+    setDate(expense ? parseISO(expense.date) : getDateInTimeZone(new Date(), timezone));
+  }, [expense, form, timezone]);
 
   const onSubmit = async (data: ExpenseFields) => {
     if (isSubmitting) return;

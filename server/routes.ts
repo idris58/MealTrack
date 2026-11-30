@@ -116,6 +116,7 @@ type CycleRow = {
   closed_at: string | null;
   members_snapshot: SnapshotMember[] | null;
   settlement_snapshot: SettlementSnapshotEntry[] | null;
+  utility_split_policy?: "equal" | "prorated";
 };
 
 type ExpenseRow = {
@@ -242,6 +243,7 @@ function buildSharedPayload(
     finalized: cycle.status === "pending" || cycle.status === "closed",
     cycleStartedAt: cycle.started_at,
     cycleEndedAt: cycle.closed_at ?? new Date().toISOString(),
+    utilitySplitPolicy: cycle.utility_split_policy ?? "prorated",
   });
 
   return {
@@ -274,6 +276,7 @@ type ActiveNotice = {
 
 type SharedPayload = ReturnType<typeof buildSharedPayload> & {
   activeNotice: ActiveNotice;
+  timezone: string;
 };
 
 /** Public shared data and broadcasts are always scoped to a mess. */
@@ -511,7 +514,7 @@ async function loadSharedPayloadForScope(scope: Scope): Promise<SharedPayload | 
 
   const { data: initialCycle, error: cycleError } = await supabaseAdmin
     .from("cycles")
-    .select("id, name, status, started_at, closed_at, members_snapshot, settlement_snapshot")
+    .select("id, name, status, started_at, closed_at, members_snapshot, settlement_snapshot, utility_split_policy")
     .eq(...scopeFilter(scope))
     .is("deleted_at", null)
     .in("status", ["pending", "active"])
@@ -529,7 +532,7 @@ async function loadSharedPayloadForScope(scope: Scope): Promise<SharedPayload | 
     // When no active or pending cycle exists, fall back to the last closed cycle.
     const { data: closedCycle, error: closedCycleError } = await supabaseAdmin
       .from("cycles")
-      .select("id, name, status, started_at, closed_at, members_snapshot, settlement_snapshot")
+      .select("id, name, status, started_at, closed_at, members_snapshot, settlement_snapshot, utility_split_policy")
       .eq(...scopeFilter(scope))
       .is("deleted_at", null)
       .eq("status", "closed")
@@ -549,7 +552,7 @@ async function loadSharedPayloadForScope(scope: Scope): Promise<SharedPayload | 
     return null;
   }
 
-  const [membersResult, cycleRowsResult, activeNotice] =
+  const [membersResult, cycleRowsResult, activeNotice, messResult] =
     await Promise.all([
       supabaseAdmin
         .from("members")
@@ -562,6 +565,7 @@ async function loadSharedPayloadForScope(scope: Scope): Promise<SharedPayload | 
         cycle_ids_input: [cycle.id],
       }),
       getActiveNoticeForScope(scope),
+      supabaseAdmin.from("messes").select("timezone").eq("id", scope.messId).maybeSingle(),
     ]);
 
   if (membersResult.error) {
@@ -569,6 +573,7 @@ async function loadSharedPayloadForScope(scope: Scope): Promise<SharedPayload | 
   }
 
   if (cycleRowsResult.error) throw cycleRowsResult.error;
+  if (messResult.error) throw messResult.error;
   const cycleRows = (cycleRowsResult.data ?? {}) as CycleRowsRpcResult;
 
   return {
@@ -579,6 +584,7 @@ async function loadSharedPayloadForScope(scope: Scope): Promise<SharedPayload | 
       cycleRows.expenses || [],
       cycleRows.meal_logs || [],
     ),
+    timezone: messResult.data?.timezone ?? "Asia/Dhaka",
     activeNotice,
   };
 }
@@ -879,7 +885,7 @@ export async function registerRoutes(
     const supabaseAdmin = assertSupabaseAdmin();
     const { data: cycle, error: cycleError } = await supabaseAdmin
       .from("cycles")
-      .select("id, name, status, started_at, closed_at, members_snapshot, settlement_snapshot")
+      .select("id, name, status, started_at, closed_at, members_snapshot, settlement_snapshot, utility_split_policy")
       .eq("id", cycleId)
       .eq("mess_id", messId)
       .eq("status", "pending")
@@ -935,6 +941,7 @@ export async function registerRoutes(
       finalized: true,
       cycleStartedAt: cycle.started_at,
       cycleEndedAt: cycle.closed_at,
+      utilitySplitPolicy: cycle.utility_split_policy ?? "prorated",
     });
     const dueMembers = math.members
       .filter((member) => member.balance < 0)

@@ -5,8 +5,9 @@ import { eachDayOfInterval, format, max, parseISO, startOfDay } from 'date-fns';
 import { toast } from 'sonner';
 
 import {
-  useMealActions, useMealCycles, useMealMembers, useMealOffRequests, useMealRows, useMealStatus,
+  useMealActions, useMealCycles, useMealMembers, useMealOffRequests, useMealRows, useMealStatus, useMessSettings,
 } from '@/lib/meal-context';
+import { getDateKeyInTimeZone } from '@/lib/date-utils';
 import { formatMealCount } from '@/lib/display-format';
 import { useAuth } from '@/lib/auth-context';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -31,6 +32,7 @@ export default function Meals() {
   const { requests } = useMealOffRequests();
   const { retryLoadData } = useMealActions();
   const { canOperateMeals, profile } = useAuth();
+  const { timezone } = useMessSettings();
   const isMember = profile?.role === 'member';
 
   const [openMeal, setOpenMeal] = useState(false);
@@ -56,7 +58,7 @@ export default function Meals() {
     setOpenMeal(true);
   }, [activeCycle, canOperateMeals, members.length]);
 
-  const todayKey = format(startOfDay(new Date()), 'yyyy-MM-dd');
+  const todayKey = getDateKeyInTimeZone(new Date(), timezone);
   const todayTotalMeals = useMemo(() => sumMeals(mealLogs, todayKey), [mealLogs, todayKey]);
   const cycleTotalMeals = useMemo(() => sumMeals(mealLogs), [mealLogs]);
   const days = useMemo(() => {

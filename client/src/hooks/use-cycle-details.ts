@@ -96,6 +96,7 @@ export function useCycleDetails({ cycles, loadedCycleIds, membersForCycle, depos
         finalized,
         cycleStartedAt: cycle.startedAt,
         cycleEndedAt: cycle.closedAt ?? new Date().toISOString(),
+        utilitySplitPolicy: cycle.utilitySplitPolicy ?? 'prorated',
       });
       const pendingDepositMemberIds = new Set(
         cycleDeposits.filter((item) => item.id.startsWith('offline-')).map((item) => item.memberId),

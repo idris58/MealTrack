@@ -22,7 +22,6 @@ import {
   format,
   formatDistanceToNow,
   isToday,
-  isYesterday,
   parseISO,
   startOfDay,
   startOfWeek,
@@ -54,33 +53,37 @@ import {
 } from 'lucide-react';
 
 import { useAuth } from '@/lib/auth-context';
-import { useMealCycles, useMealMembers, useMealRows, useMealStats } from '@/lib/meal-context';
+import { useMealCycles, useMealMembers, useMealRows, useMealStats, useMessSettings } from '@/lib/meal-context';
 import { useCountUp } from '@/hooks/use-count-up';
 import { formatMealCount, formatMoney as money } from '@/lib/display-format';
 import { getDepositDisplayKind } from '@/lib/deposit-display-kind';
 import { useNotice } from '@/lib/notice-context';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { getDayPeriod, getGreetingText, toDayKey } from '@/lib/date-utils';
+import { getDateInTimeZone, getDateKeyInTimeZone, getDayPeriod, getGreetingText, toDayKey } from '@/lib/date-utils';
 import { DashboardEmptyState, DashboardPanel } from '@/components/dashboard/dashboard-primitives';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Formatting helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-function greeting(): { text: string; Icon: LucideIcon } {
-  const period = getDayPeriod();
+function greeting(timezone: string): { text: string; Icon: LucideIcon } {
+  const now = getDateInTimeZone(new Date(), timezone);
+  const period = getDayPeriod(now);
   const Icon = period === 'morning' ? Sunrise : period === 'afternoon' ? Sun : period === 'evening' ? Sunset : Moon;
-  return { text: getGreetingText(), Icon };
+  return { text: getGreetingText('Good night', now), Icon };
 }
 
-function relativeDay(iso: string) {
+function relativeDay(iso: string, timezone: string) {
   try {
-    const d = parseISO(iso);
-    if (isToday(d)) return 'Today';
-    if (isYesterday(d)) return 'Yesterday';
-    const diff = differenceInCalendarDays(new Date(), d);
-    return diff < 7 ? `${diff} days ago` : format(d, 'd MMM');
+    const dayKey = getDateKeyInTimeZone(parseISO(iso), timezone);
+    const todayKey = getDateKeyInTimeZone(new Date(), timezone);
+    const day = parseISO(dayKey);
+    const today = parseISO(todayKey);
+    if (dayKey === todayKey) return 'Today';
+    if (differenceInCalendarDays(today, day) === 1) return 'Yesterday';
+    const diff = differenceInCalendarDays(today, day);
+    return diff < 7 ? `${diff} days ago` : format(day, 'd MMM');
   } catch {
     return iso;
   }
@@ -172,6 +175,7 @@ function SplitDonut({ meal, utility }: { meal: number; utility: number }) {
 
 export function MemberDashboard() {
   const { profile } = useAuth();
+  const { timezone } = useMessSettings();
   const { members, getMemberStats } = useMealMembers();
   const { mealLogs, deposits, expenses } = useMealRows();
   const { activeCycle } = useMealCycles();
@@ -180,7 +184,7 @@ export function MemberDashboard() {
 
   const displayName = profile?.full_name?.trim() || 'Member';
   const firstName = displayName.split(' ')[0];
-  const { text: greetText, Icon: GreetIcon } = greeting();
+  const { text: greetText, Icon: GreetIcon } = greeting(timezone);
 
   const me = useMemo(() => {
     if (!profile) return null;
@@ -190,8 +194,8 @@ export function MemberDashboard() {
   const view = useMemo(() => {
     if (!me || !activeCycle) return null;
 
-    const today = startOfDay(new Date());
-    const start = startOfDay(parseISO(activeCycle.startedAt));
+    const today = startOfDay(getDateInTimeZone(new Date(), timezone));
+    const start = startOfDay(getDateInTimeZone(parseISO(activeCycle.startedAt), timezone));
     const elapsed = Math.max(1, differenceInCalendarDays(today, start) + 1);
 
     // Money
@@ -249,7 +253,7 @@ export function MemberDashboard() {
       todayMeals: countOn(today), dailyMealCost, runwayDays, week, weekTotal, cells, streak,
       avgMeals, share, rank,
     };
-  }, [me, activeCycle, deposits, mealLogs, members, stats, getMemberStats]);
+  }, [me, activeCycle, deposits, mealLogs, members, stats, getMemberStats, timezone]);
 
   const balanceShown = useCountUp(view?.balance ?? 0, 900);
 
@@ -259,7 +263,7 @@ export function MemberDashboard() {
       <div className="min-w-0">
         <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <GreetIcon className="h-4 w-4" />
-          {format(new Date(), 'EEEE, d MMMM')}
+          {format(getDateInTimeZone(new Date(), timezone), 'EEEE, d MMMM')}
         </p>
         <h1 className="mt-1 truncate font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
           {greetText}, {firstName}
@@ -498,7 +502,7 @@ export function MemberDashboard() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{d.note?.trim() || (out ? 'Refund' : kind === 'carry' ? 'Opening balance' : 'Deposit')}</p>
-                      <p className="text-xs text-muted-foreground">{relativeDay(d.createdAt)}</p>
+                      <p className="text-xs text-muted-foreground">{relativeDay(d.createdAt, timezone)}</p>
                     </div>
                     <span className={cn('shrink-0 text-sm font-semibold tabular-nums', out ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400')}>
                       {out ? '−' : '+'}{money(d.amount)}

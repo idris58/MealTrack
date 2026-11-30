@@ -26,6 +26,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSharedPushNotifications } from "@/lib/push-notifications";
 import { useMarqueeDuration } from "@/hooks/use-marquee-duration";
 import { cn } from "@/lib/utils";
+import { getDateKeyInTimeZone } from "@/lib/date-utils";
 import { formatMealCount, formatRoundedAbsoluteAmount, formatWholeCurrency as formatCurrency } from "@/lib/display-format";
 import { MealLogTable } from "@/components/meal-log-table";
 import { ExpenseRow } from "@/components/expense-row";
@@ -64,6 +65,7 @@ type SharedMealLog = {
 };
 
 type SharedPayload = {
+  timezone: string;
   cycle: {
     id: string;
     name: string;
@@ -668,7 +670,8 @@ export default function SharedPage({ token }: { token: string }) {
     }),
     { start: null as string | null, end: null as string | null },
   );
-  const todayKey = format(startOfDay(new Date()), "yyyy-MM-dd");
+  const timezone = data?.timezone ?? "Asia/Dhaka";
+  const todayKey = getDateKeyInTimeZone(new Date(), timezone);
   const days = useMemo(() => {
     const today = startOfDay(parseISO(todayKey));
     if (mealLogDateBounds.start === null || mealLogDateBounds.end === null) return [today];
@@ -677,7 +680,7 @@ export default function SharedPage({ token }: { token: string }) {
     const lastLoggedDate = startOfDay(parseISO(mealLogDateBounds.end));
     const endDate = data?.cycle.status === "active" && today > lastLoggedDate ? today : lastLoggedDate;
     return eachDayOfInterval({ start: startDate, end: endDate }).reverse();
-  }, [mealLogDateBounds.start, mealLogDateBounds.end, data?.cycle.status, todayKey]);
+  }, [mealLogDateBounds.start, mealLogDateBounds.end, data?.cycle.status, todayKey, timezone]);
 
   const visibleSummaryMembers = useMemo(() => {
     if (!data) {

@@ -14,10 +14,12 @@ import { useMainPushNotifications } from '@/lib/push-notifications';
 import type { NotificationPreferences } from '@/lib/notification-preferences';
 import { useNotificationPreferences } from '@/lib/notification-preferences-context';
 import { useAuth } from '@/lib/auth-context';
+import { useMessSettings } from '@/lib/meal-context';
 import { cn } from '@/lib/utils';
 
 export function NotificationSettingsCard() {
   const { profile } = useAuth();
+  const { timezone } = useMessSettings();
   const canManageMealReminders = profile?.role === 'manager' || profile?.role === 'coordinator';
   const { supported, permission, error, message, subscribe, refreshSubscriptionState } = useMainPushNotifications();
   const { preferences, loading: preferencesLoading, save: savePreferencesToServer } = useNotificationPreferences();
@@ -95,7 +97,7 @@ export function NotificationSettingsCard() {
       const [hour, minute] = reminderTime.split(':').map(Number);
       const now = new Date();
       const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Dhaka',
+        timeZone: timezone,
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
@@ -105,7 +107,7 @@ export function NotificationSettingsCard() {
       }).formatToParts(now);
       const values = new Map(parts.map((part) => [part.type, part.value]));
       const currentTime = `${values.get('hour')}:${values.get('minute')}`;
-      return `${currentTime >= reminderTime ? 'Tomorrow' : 'Today'}, ${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')} (Dhaka time)`;
+      return `${currentTime >= reminderTime ? 'Tomorrow' : 'Today'}, ${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')} (${timezone})`;
     } catch {
       return 'the next scheduled time';
     }

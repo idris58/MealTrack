@@ -11,6 +11,7 @@ export type CycleMathMember = {
 export type CycleMathDeposit = { memberId: string; amount: number };
 export type CycleMathExpense = { amount: number; type: "meal" | "utility" };
 export type CycleMathMealLog = { memberId: string; count: number };
+export type UtilitySplitPolicy = "equal" | "prorated";
 export type SettlementSnapshotEntry = { memberId: string; balance: number; deposited: number };
 
 export type CycleMathMemberResult<TMember extends CycleMathMember> = TMember & {
@@ -105,6 +106,20 @@ function prorateUtilityCosts<TMember extends CycleMathMember>(
   };
 }
 
+function splitUtilityCosts<TMember extends CycleMathMember>(
+  members: TMember[],
+  totalUtilityExpenses: number,
+  policy: UtilitySplitPolicy,
+  cycleStartedAt?: string | null,
+  cycleEndedAt?: string | null,
+) {
+  if (policy === "prorated") {
+    return prorateUtilityCosts(members, totalUtilityExpenses, cycleStartedAt, cycleEndedAt);
+  }
+  const share = members.length > 0 ? totalUtilityExpenses / members.length : 0;
+  return { perMember: new Map(members.map((member) => [member.id, share])), average: share };
+}
+
 /** Keep roster ordering, and include archived members only when this cycle has their history. */
 export function selectCycleMembers<TMember extends CycleMathMember & { deletedAt?: string | null }>(
   roster: TMember[],
@@ -127,6 +142,7 @@ export function computeCycleMath<TMember extends CycleMathMember>({
   finalized = false,
   cycleStartedAt,
   cycleEndedAt,
+  utilitySplitPolicy = "prorated",
 }: {
   members: TMember[];
   deposits: CycleMathDeposit[];
@@ -136,6 +152,7 @@ export function computeCycleMath<TMember extends CycleMathMember>({
   finalized?: boolean;
   cycleStartedAt?: string | null;
   cycleEndedAt?: string | null;
+  utilitySplitPolicy?: UtilitySplitPolicy;
 }): CycleMathResult<TMember> {
   const memberIds = new Set(members.map((member) => member.id));
   const cycleDeposits = deposits.filter((deposit) => memberIds.has(deposit.memberId));
@@ -159,7 +176,7 @@ export function computeCycleMath<TMember extends CycleMathMember>({
   const totalMealsConsumed = cycleMealLogs.reduce((sum, log) => sum + log.count, 0);
   const totalDeposits = cycleDeposits.reduce((sum, deposit) => sum + deposit.amount, 0);
   const currentMealRate = totalMealsConsumed > 0 ? totalMealExpenses / totalMealsConsumed : 0;
-  const utilityCostAllocation = prorateUtilityCosts(members, totalUtilityExpenses, cycleStartedAt, cycleEndedAt);
+  const utilityCostAllocation = splitUtilityCosts(members, totalUtilityExpenses, utilitySplitPolicy, cycleStartedAt, cycleEndedAt);
   const utilityCostPerMember = utilityCostAllocation.average;
   const remainingCash = totalDeposits - totalMealExpenses - totalUtilityExpenses;
 

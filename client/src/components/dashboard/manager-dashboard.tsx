@@ -45,6 +45,7 @@ import {
   useMealStats,
   useMealStatus,
   useMealOffRequests,
+  useMessSettings,
 } from '@/lib/meal-context';
 import { useAuth } from '@/lib/auth-context';
 import { useNotice } from '@/lib/notice-context';
@@ -53,7 +54,7 @@ import { LOCALIZED_DECIMAL_INPUT_PATTERN, parseLocalizedDecimal } from '@/lib/lo
 import { formatMealCount, formatMoney, formatSignedMoney } from '@/lib/display-format';
 import { useCountUp } from '@/hooks/use-count-up';
 import { cn } from '@/lib/utils';
-import { getGreetingText, toDayKey } from '@/lib/date-utils';
+import { getDateInTimeZone, getGreetingText, toDayKey } from '@/lib/date-utils';
 import { useQuickActions } from '@/lib/quick-actions-context';
 import { DashboardEmptyState, DashboardPanel } from '@/components/dashboard/dashboard-primitives';
 import { Button } from '@/components/ui/button';
@@ -298,6 +299,7 @@ export function ManagerDashboard() {
   const { pendingSyncIds, failedSyncOps, initialLoading } = useMealStatus();
   const { pendingCount: sharedPendingMealOff } = useMealOffRequests();
   const { profile, canManageExpenses, canOperateMeals, canManageDeposits, canManageCycles } = useAuth();
+  const { timezone } = useMessSettings();
   const pendingMealOff = canOperateMeals ? sharedPendingMealOff : 0;
   const { notice } = useNotice();
   const [, setLocation] = useLocation();
@@ -334,8 +336,9 @@ export function ManagerDashboard() {
   const v = useMemo(() => {
     if (!activeCycle) return null;
 
-    const today = startOfDay(new Date());
-    const start = startOfDay(parseISO(activeCycle.startedAt));
+    const now = getDateInTimeZone(new Date(), timezone);
+    const today = startOfDay(now);
+    const start = startOfDay(getDateInTimeZone(parseISO(activeCycle.startedAt), timezone));
     const elapsed = Math.min(400, Math.max(1, differenceInCalendarDays(today, start) + 1));
     const lastDayKey = toDayKey(addDays(start, elapsed - 1));
     const isLastDay = (key: string) => elapsed === 1 || key >= lastDayKey;
@@ -389,7 +392,7 @@ export function ManagerDashboard() {
       rateDelta, todayMeals, todayByMember, hasLogToday,
       ledger, dues, totalDue, maxAbs,
     };
-  }, [activeCycle, expenses, mealLogs, stats, members, getMemberStats]);
+  }, [activeCycle, expenses, mealLogs, stats, members, getMemberStats, timezone]);
 
   const shareDues = async () => {
     if (!activeCycle || !v || v.dues.length === 0) return;
@@ -522,9 +525,9 @@ export function ManagerDashboard() {
       <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-primary/10 blur-3xl" />
       <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <p className="text-sm text-muted-foreground">{format(new Date(), 'EEEE, d MMMM')}</p>
+          <p className="text-sm text-muted-foreground">{format(getDateInTimeZone(new Date(), timezone), 'EEEE, d MMMM')}</p>
           <h1 className="mt-1 truncate font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-            {getGreetingText('Working late')}, {firstName}
+            {getGreetingText('Working late', getDateInTimeZone(new Date(), timezone))}, {firstName}
           </h1>
           {activeCycle && v ? (
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">

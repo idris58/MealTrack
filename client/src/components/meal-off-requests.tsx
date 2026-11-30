@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { format, parseISO, startOfDay } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import {
   CalendarDays, Check, ClipboardList, Loader2, MessageSquareText,
   Plus, UtensilsCrossed, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Member } from '@/lib/meal-context';
-import { useMealOffRequests, type MealOffRequest, type MealOffRequestStatus, type MealPeriod as MealPeriodType } from '@/lib/meal-context';
+import { useMealOffRequests, useMessSettings, type MealOffRequest, type MealOffRequestStatus, type MealPeriod as MealPeriodType } from '@/lib/meal-context';
+import { getDateKeyInTimeZone } from '@/lib/date-utils';
 import { supabase } from '@/lib/supabase';
 import { triggerMealOffSubmitPush, triggerMealOffDecisionPush } from '@/lib/push-triggers';
 import { useNetworkStatus } from '@/lib/pwa';
@@ -133,6 +134,7 @@ export function MealOffRequests({
   activeCycleId, members, profile, canOperateMeals, open: controlledOpen, onOpenChange, hideTrigger = false,
 }: MealOffRequestsProps) {
   const { requests: allRequests, loading, error: requestsError } = useMealOffRequests();
+  const { timezone } = useMessSettings();
   const { isOnline } = useNetworkStatus();
   const [internalOpen, setInternalOpen] = useState(false);
   const dialogOpen = controlledOpen ?? internalOpen;
@@ -146,7 +148,7 @@ export function MealOffRequests({
   );
   const [busyId, setBusyId] = useState<string | null>(null);
   const [declineTarget, setDeclineTarget] = useState<MealOffRequest | null>(null);
-  const [todayKey, setTodayKey] = useState(() => format(startOfDay(new Date()), 'yyyy-MM-dd'));
+  const [todayKey, setTodayKey] = useState(() => getDateKeyInTimeZone(new Date(), timezone));
   const earliestDate = todayKey;
   const [startDate, setStartDate] = useState(earliestDate);
   const [endDate, setEndDate] = useState(earliestDate);
@@ -164,13 +166,11 @@ export function MealOffRequests({
   }, [requestsError]);
 
   useEffect(() => {
-    const nextDay = startOfDay(new Date());
-    nextDay.setDate(nextDay.getDate() + 1);
-    const timeout = window.setTimeout(() => {
-      setTodayKey(format(startOfDay(new Date()), 'yyyy-MM-dd'));
-    }, Math.max(1, nextDay.getTime() - Date.now() + 50));
-    return () => window.clearTimeout(timeout);
-  }, [todayKey]);
+    const refreshToday = () => setTodayKey(getDateKeyInTimeZone(new Date(), timezone));
+    refreshToday();
+    const interval = window.setInterval(refreshToday, 60_000);
+    return () => window.clearInterval(interval);
+  }, [timezone]);
 
   const resetForm = () => {
     setStartDate(earliestDate);

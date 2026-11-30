@@ -20,11 +20,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { useCycleDetails, useMealCycles, useMealStatus } from '@/lib/meal-context';
+import { useCycleDetails, useMealCycles, useMealStatus, useMessSettings } from '@/lib/meal-context';
 import { computeCycleMath } from '@shared/cycle-math';
 import { PageHeader } from '@/components/page-header';
 import { useAuth } from '@/lib/auth-context';
 import { Link, useLocation } from 'wouter';
+import { getDateInTimeZone } from '@/lib/date-utils';
 
 type ReportMember = { id: string; name: string; meals: number; deposit: number; bill: number; balance: number };
 
@@ -136,6 +137,7 @@ export default function ReportsPage() {
   const { getCycleDetails } = useCycleDetails();
   const { loading } = useMealStatus();
   const { profile } = useAuth();
+  const { timezone } = useMessSettings();
   const [, setLocation] = useLocation();
 
   useEffect(() => {
@@ -145,16 +147,16 @@ export default function ReportsPage() {
   }, [profile?.role, setLocation]);
 
   const previewRef = useRef<HTMLDivElement>(null);
-  const today = startOfDay(new Date());
-  const [from, setFrom] = useState(() => activeCycle?.startedAt ? startOfDay(new Date(activeCycle.startedAt)) : today);
+  const today = startOfDay(getDateInTimeZone(new Date(), timezone));
+  const [from, setFrom] = useState(() => activeCycle?.startedAt ? startOfDay(getDateInTimeZone(new Date(activeCycle.startedAt), timezone)) : today);
   const [to, setTo] = useState(() => today);
   const [isGenerating, setIsGenerating] = useState(false);
 
   useEffect(() => {
     if (activeCycle?.startedAt) {
-      setFrom(startOfDay(new Date(activeCycle.startedAt)));
+      setFrom(startOfDay(getDateInTimeZone(new Date(activeCycle.startedAt), timezone)));
     }
-  }, [activeCycle?.startedAt]);
+  }, [activeCycle?.startedAt, timezone]);
 
   const details = activeCycle ? getCycleDetails(activeCycle.id) : null;
   const isLoading = loading || (Boolean(activeCycle) && !details);
@@ -174,6 +176,7 @@ export default function ReportsPage() {
       mealLogs: logs,
       cycleStartedAt: from.toISOString(),
       cycleEndedAt: endOfDay(to).toISOString(),
+      utilitySplitPolicy: details?.cycle.utilitySplitPolicy ?? 'prorated',
     });
     const { totalMealExpenses, totalUtilityExpenses, totalMealsConsumed: totalMeals, currentMealRate: rate, totalDeposits } = math.stats;
     const totalExpenses = totalMealExpenses + totalUtilityExpenses;

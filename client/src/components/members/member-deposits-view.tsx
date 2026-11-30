@@ -32,7 +32,8 @@ import {
 } from 'lucide-react';
 
 import { useAuth } from '@/lib/auth-context';
-import { useMealCycles, useMealMembers, useMealRows, useMealStats, type CycleDeposit } from '@/lib/meal-context';
+import { useMealCycles, useMealMembers, useMealRows, useMealStats, useMessSettings, type CycleDeposit } from '@/lib/meal-context';
+import { getDateInTimeZone } from '@/lib/date-utils';
 import { useCountUp } from '@/hooks/use-count-up';
 import { formatMoney as money, formatSignedMoney as signed } from '@/lib/display-format';
 import { getDepositDisplayKind, type DepositDisplayKind } from '@/lib/deposit-display-kind';
@@ -221,6 +222,7 @@ export function MemberDepositsView() {
   const { deposits } = useMealRows();
   const { activeCycle } = useMealCycles();
   const { stats } = useMealStats();
+  const { timezone } = useMessSettings();
 
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
@@ -236,8 +238,8 @@ export function MemberDepositsView() {
   const v = useMemo(() => {
     if (!me || !activeCycle) return null;
 
-    const today = startOfDay(new Date());
-    const start = startOfDay(parseISO(activeCycle.startedAt));
+    const today = startOfDay(getDateInTimeZone(new Date(), timezone));
+    const start = startOfDay(getDateInTimeZone(parseISO(activeCycle.startedAt), timezone));
     const elapsed = Math.max(1, differenceInCalendarDays(today, start) + 1);
 
     const mine = deposits.filter((d) => d.memberId === me.id);
@@ -267,7 +269,7 @@ export function MemberDepositsView() {
     const runway = balance > 0 && burn > 0 ? Math.floor(balance / burn) : null;
 
     return { mine, running, net, paidIn, carriedBalance, takenOut, payments, lastPayment, rate, mealCost, utilityCost, cost, balance, burn, runway, elapsed };
-  }, [me, activeCycle, deposits, stats, getMemberStats]);
+  }, [me, activeCycle, deposits, stats, getMemberStats, timezone]);
 
   const shown = useCountUp(v?.balance ?? 0);
 

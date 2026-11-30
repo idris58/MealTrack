@@ -60,6 +60,7 @@ export function useCycles(options: Options) {
       finalized: true,
       cycleStartedAt: activeCycle.startedAt,
       cycleEndedAt: closedAt,
+      utilitySplitPolicy: activeCycle.utilitySplitPolicy ?? 'prorated',
     });
     const settlementSnapshot = settlement.members.map((member) => ({
       memberId: member.id,
@@ -101,7 +102,7 @@ export function useCycles(options: Options) {
         ? member.createdAt
         : data.started_at,
     })));
-    setCycles((previous) => [{ id: data.id, name: data.name ?? trimmed, status: data.status, startedAt: data.started_at, closedAt: data.closed_at, finalizedAt: data.finalized_at, membersSnapshot: data.members_snapshot }, ...previous]);
+    setCycles((previous) => [{ id: data.id, name: data.name ?? trimmed, status: data.status, startedAt: data.started_at, closedAt: data.closed_at, finalizedAt: data.finalized_at, membersSnapshot: data.members_snapshot, utilitySplitPolicy: data.utility_split_policy ?? 'prorated' }, ...previous]);
     setLoadedCycleIds((previous) => new Set(previous).add(data.id));
     if (carryForwards?.length) reload();
     broadcast();
@@ -144,9 +145,9 @@ export function useCycles(options: Options) {
   const restoreCycle = useCallback(async (cycleId: string) => {
     const { userId, messId, setCycles, reload } = latest.current;
     if (!userId || !messId) return;
-    const { data, error } = await supabase.from('cycles').update({ deleted_at: null, delete_expires_at: null }).eq('id', cycleId).eq('mess_id', messId).eq('status', 'closed').not('deleted_at', 'is', null).select('id, name, status, started_at, closed_at, finalized_at, members_snapshot, settlement_snapshot').maybeSingle();
+    const { data, error } = await supabase.from('cycles').update({ deleted_at: null, delete_expires_at: null }).eq('id', cycleId).eq('mess_id', messId).eq('status', 'closed').not('deleted_at', 'is', null).select('id, name, status, started_at, closed_at, finalized_at, members_snapshot, settlement_snapshot, utility_split_policy').maybeSingle();
     if (error) throw new Error('Unable to restore the cycle. Please try again.');
-    if (data) setCycles((previous) => previous.some((cycle) => cycle.id === data.id) ? previous : [{ id: data.id, name: data.name ?? getDefaultCycleName(data.started_at), status: data.status, startedAt: data.started_at, closedAt: data.closed_at, finalizedAt: data.finalized_at, membersSnapshot: data.members_snapshot, settlementSnapshot: data.settlement_snapshot }, ...previous]);
+    if (data) setCycles((previous) => previous.some((cycle) => cycle.id === data.id) ? previous : [{ id: data.id, name: data.name ?? getDefaultCycleName(data.started_at), status: data.status, startedAt: data.started_at, closedAt: data.closed_at, finalizedAt: data.finalized_at, membersSnapshot: data.members_snapshot, settlementSnapshot: data.settlement_snapshot, utilitySplitPolicy: data.utility_split_policy ?? 'prorated' }, ...previous]);
     reload();
   }, []);
 

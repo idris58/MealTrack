@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { addDays, format } from 'date-fns';
 
-import { useMealActions, type MealLog, type Member } from '@/lib/meal-context';
+import { useMealActions, useMessSettings, type MealLog, type Member } from '@/lib/meal-context';
 import { runMutation } from '@/lib/run-mutation';
 import { normalizeBengaliDigits } from '@/lib/localized-number';
+import { getDateInTimeZone } from '@/lib/date-utils';
 
 type MealCountEditorOptions = {
   members: Pick<Member, 'id'>[];
@@ -21,7 +22,8 @@ const parseCount = (value: string) => {
 
 export function useMealCountEditor({ members, mealLogs, initialDate, cycleId, onSave }: MealCountEditorOptions) {
   const { saveMealLogs } = useMealActions();
-  const [date, setDate] = useState<Date>(initialDate ?? new Date());
+  const { timezone } = useMessSettings();
+  const [date, setDate] = useState<Date>(initialDate ?? getDateInTimeZone(new Date(), timezone));
   const [mealCounts, setMealCounts] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const dirtyMembersRef = useRef(new Set<string>());
@@ -31,8 +33,8 @@ export function useMealCountEditor({ members, mealLogs, initialDate, cycleId, on
   mealLogsRef.current = mealLogs;
 
   useEffect(() => {
-    setDate(initialDate ?? new Date());
-  }, [initialDate]);
+    setDate(initialDate ?? getDateInTimeZone(new Date(), timezone));
+  }, [initialDate, timezone]);
 
   useEffect(() => {
     const dateKey = format(date, 'yyyy-MM-dd');

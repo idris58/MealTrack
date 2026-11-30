@@ -55,6 +55,11 @@ export interface CycleDeposit {
 }
 
 export type CycleStatus = 'active' | 'pending' | 'closed';
+export type UtilitySplitPolicy = 'equal' | 'prorated';
+export interface MessSettings {
+  timezone: string;
+  utilitySplitPolicy: UtilitySplitPolicy;
+}
 export type ChangelogEntityType = 'member' | 'expense' | 'meal_log' | 'deposit';
 export type ChangelogAction = 'create' | 'update' | 'delete';
 export type ChangelogValue = string | number | boolean | null;
@@ -93,6 +98,7 @@ export interface Cycle {
   startedAt: string;
   closedAt?: string | null;
   finalizedAt?: string | null;
+  utilitySplitPolicy?: UtilitySplitPolicy;
   membersSnapshot?: SnapshotMember[] | null;
   settlementSnapshot?: SettlementSnapshotEntry[] | null;
 }
@@ -147,6 +153,7 @@ export interface MealDataState {
   changelogLoading: boolean;
   activeCycle: Cycle | null;
   pendingCycle: Cycle | null;
+  messSettings: MessSettings;
   loading: boolean;
   initialLoading: boolean;
   refreshing: boolean;
@@ -194,4 +201,5 @@ export interface MealActionsContextType {
   retryFailedSync: () => Promise<void>;
   discardFailedSync: (id: string) => Promise<void>;
   retryLoadData: () => void;
+  updateMessSettings: (settings: MessSettings) => Promise<void>;
 }

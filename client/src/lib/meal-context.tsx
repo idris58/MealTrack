@@ -33,6 +33,7 @@ import type {
   MealDataState,
   MealLog,
   Member,
+  MessSettings,
   SettlementSnapshotEntry,
   SnapshotMember,
 } from './meal-types';
@@ -52,6 +53,8 @@ export type {
   MealDataState,
   MealLog,
   Member,
+  MessSettings,
+  UtilitySplitPolicy,
 } from './meal-types';
 
 export const MealActionsContext = createContext<MealActionsContextType | undefined>(undefined);
@@ -78,7 +81,7 @@ type MealOffRequestsData = {
 };
 const MealOffRequestsContext = createContext<MealOffRequestsData | undefined>(undefined);
 type BootstrapNotice = { id: string; title: string; content: string; expires_at: string; created_at: string } | null;
-type MealBootstrapData = { scopeKey: string | null; notice: BootstrapNotice; revision: number };
+type MealBootstrapData = { scopeKey: string | null; notice: BootstrapNotice; revision: number; settings: MessSettings };
 const MealBootstrapContext = createContext<MealBootstrapData | undefined>(undefined);
 type MealRowsData = Pick<MealDataState, 'expenses' | 'deposits' | 'mealLogs'>;
 type MealCyclesData = Pick<MealDataState, 'cycles' | 'activeCycle' | 'pendingCycle'>;
@@ -122,6 +125,7 @@ type CycleRow = {
   finalized_at: string | null;
   members_snapshot: SnapshotMember[] | null;
   settlement_snapshot: SettlementSnapshotEntry[] | null;
+  utility_split_policy?: MessSettings['utilitySplitPolicy'];
 };
 
 type ExpenseRow = {
@@ -156,6 +160,7 @@ type CycleDepositRow = {
 };
 
 type MessBootstrapPayload = {
+  mess_settings: { timezone: string; utility_split_policy: MessSettings['utilitySplitPolicy'] } | null;
   members: MemberRow[];
   cycles: CycleRow[];
   deposits: CycleDepositRow[];
@@ -167,6 +172,7 @@ type MessBootstrapPayload = {
 };
 
 type MealDataSnapshot = {
+  messSettings?: MessSettings;
   members: Member[];
   archivedMembers?: Member[];
   cycles: Cycle[];
@@ -422,6 +428,7 @@ function mapCycleRows(cycleRows: CycleRow[]): Cycle[] {
     finalizedAt: cycle.finalized_at,
     membersSnapshot: cycle.members_snapshot,
     settlementSnapshot: cycle.settlement_snapshot,
+    utilitySplitPolicy: cycle.utility_split_policy ?? 'prorated',
   }));
 }
 
@@ -458,6 +465,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
   const [bootstrapNotice, setBootstrapNotice] = useState<BootstrapNotice>(null);
   const [bootstrapScopeKey, setBootstrapScopeKey] = useState<string | null>(null);
   const [bootstrapRevision, setBootstrapRevision] = useState(0);
+  const [messSettings, setMessSettings] = useState<MessSettings>({ timezone: 'Asia/Dhaka', utilitySplitPolicy: 'equal' });
   const lastSyncAtRef = useRef<string | null>(null);
   const mealOffBootstrapScopeRef = useRef<string | null>(null);
   const [loadedCycleIds, setLoadedCycleIds] = useState<Set<string>>(new Set());
@@ -672,6 +680,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
         setAllExpenses(snapshotWithQueue.expenses);
         setAllMealLogs(snapshotWithQueue.mealLogs);
         setAllChangelogEntries(snapshotWithQueue.changelog ?? []);
+        setMessSettings(snapshotWithQueue.messSettings ?? { timezone: 'Asia/Dhaka', utilitySplitPolicy: 'equal' });
         setLoadedCycleIds(new Set(snapshotWithQueue.loadedCycleIds ?? []));
         lastSyncAtRef.current = snapshotWithQueue.syncAt ?? null;
         setDataError(null);
@@ -693,6 +702,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
             mealLogs: MealLog[];
             changelog: ChangelogEntry[];
             loadedCycleIds: string[];
+            messSettings?: MessSettings;
             syncAt?: string;
           }>(cacheKey);
         if (snap) {
@@ -704,6 +714,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
           setAllExpenses(snapshotWithQueue.expenses);
           setAllMealLogs(snapshotWithQueue.mealLogs);
           setAllChangelogEntries(snapshotWithQueue.changelog ?? []);
+          setMessSettings(snapshotWithQueue.messSettings ?? { timezone: 'Asia/Dhaka', utilitySplitPolicy: 'equal' });
           setLoadedCycleIds(new Set(snapshotWithQueue.loadedCycleIds ?? []));
           lastSyncAtRef.current = snapshotWithQueue.syncAt ?? null;
           setDataError(null);
@@ -753,6 +764,10 @@ export function MealProvider({ children }: { children: ReactNode }) {
       setAllDeposits(rowsWithQueue.deposits);
       setAllExpenses(rowsWithQueue.expenses);
       setAllMealLogs(rowsWithQueue.mealLogs);
+      setMessSettings({
+        timezone: bootstrap.mess_settings?.timezone ?? 'Asia/Dhaka',
+        utilitySplitPolicy: bootstrap.mess_settings?.utility_split_policy ?? 'equal',
+      });
       setLoadedCycleIds(new Set(initialCycleIds));
       setMealOffRequests(bootstrap.meal_off_requests ?? []);
       mealOffBootstrapScopeRef.current = `${userId}:${messId}`;
@@ -783,6 +798,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
               mealLogs: MealLog[];
               changelog: ChangelogEntry[];
               loadedCycleIds: string[];
+              messSettings?: MessSettings;
               syncAt?: string;
             }>(cacheKey);
           if (snap) {
@@ -794,6 +810,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
             setAllExpenses(snapshotWithQueue.expenses);
             setAllMealLogs(snapshotWithQueue.mealLogs);
             setAllChangelogEntries(snapshotWithQueue.changelog ?? []);
+            setMessSettings(snapshotWithQueue.messSettings ?? { timezone: 'Asia/Dhaka', utilitySplitPolicy: 'equal' });
             setLoadedCycleIds(new Set(snapshotWithQueue.loadedCycleIds ?? []));
             lastSyncAtRef.current = snapshotWithQueue.syncAt ?? null;
             setDataError(null);
@@ -910,6 +927,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
         mealLogs: allMealLogs.filter((mealLog) => cachedCycleIds.has(mealLog.cycleId)),
         changelog: allChangelogEntries.filter((entry) => cachedCycleIds.has(entry.cycleId)),
         loadedCycleIds: Array.from(loadedCycleIds).filter((cycleId) => cachedCycleIds.has(cycleId)),
+        messSettings,
         syncAt: lastSyncAtRef.current ?? undefined,
       }).catch(() => {
         // Cache can be unavailable or over quota; persistence is best-effort.
@@ -931,7 +949,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
       if (timeoutId !== null) window.clearTimeout(timeoutId);
       if (idleCallbackId !== null) idleWindow.cancelIdleCallback?.(idleCallbackId);
     };
-  }, [userId, messId, memberRoster, archivedMemberRoster, cycles, allDeposits, allExpenses, allMealLogs, allChangelogEntries, loadedCycleIds, bootstrapRevision]);
+  }, [userId, messId, memberRoster, archivedMemberRoster, cycles, allDeposits, allExpenses, allMealLogs, allChangelogEntries, loadedCycleIds, messSettings, bootstrapRevision]);
 
   const clearDataError = useCallback(() => {
     setDataError(null);
@@ -1004,6 +1022,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
       finalizedAt: row.finalized_at,
       membersSnapshot: row.members_snapshot,
       settlementSnapshot: row.settlement_snapshot,
+      utilitySplitPolicy: row.utility_split_policy ?? 'prorated',
     };
     setCycles((rows) => upsertById(rows, cycle).sort((a, b) => b.startedAt.localeCompare(a.startedAt)));
   }, [messId]);
@@ -1128,6 +1147,16 @@ export function MealProvider({ children }: { children: ReactNode }) {
 
     const channel = supabase.channel(`meal-data-${userId}-${messId}`)
       .on('postgres_changes', {
+        event: 'UPDATE', schema: 'public', table: 'messes', filter: `id=eq.${messId}`,
+      }, (payload) => {
+        const row = payload.new as { id?: string; timezone?: string; utility_split_policy?: MessSettings['utilitySplitPolicy'] };
+        if (row.id !== messId) return;
+        setMessSettings({
+          timezone: row.timezone ?? 'Asia/Dhaka',
+          utilitySplitPolicy: row.utility_split_policy ?? 'equal',
+        });
+      })
+      .on('postgres_changes', {
         event: '*', schema: 'public', table: 'members', filter: `mess_id=eq.${messId}`,
       }, (payload) => applyMemberRealtime(payload as unknown as RealtimeRowPayload))
       .on('postgres_changes', {
@@ -1201,6 +1230,19 @@ export function MealProvider({ children }: { children: ReactNode }) {
       void loadData();
     }
   }, [userId, messId, loadData]);
+
+  const updateMessSettings = useCallback(async (settings: MessSettings) => {
+    const { data, error } = await supabase.rpc('update_mess_preferences', {
+      timezone_input: settings.timezone,
+      utility_split_policy_input: settings.utilitySplitPolicy,
+    });
+    if (error) throw new Error(error.message || 'Unable to save mess settings.');
+    setMessSettings({
+      timezone: data?.timezone ?? settings.timezone,
+      utilitySplitPolicy: data?.utility_split_policy ?? settings.utilitySplitPolicy,
+    });
+    void broadcastSharedUpdate();
+  }, []);
 
   const getRequiredCycleId = useCallback((requestedCycleId?: string) => {
     return requestedCycleId ?? activeCycle?.id ?? null;
@@ -1572,6 +1614,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
     retryFailedSync,
     discardFailedSync,
     retryLoadData,
+    updateMessSettings,
   }), [
     memberActions.addMember,
     memberActions.updateMember,
@@ -1599,10 +1642,11 @@ export function MealProvider({ children }: { children: ReactNode }) {
     retryFailedSync,
     discardFailedSync,
     retryLoadData,
+    updateMessSettings,
   ]);
 
   return (
-    <MealBootstrapContext.Provider value={{ scopeKey: bootstrapScopeKey, notice: bootstrapNotice, revision: bootstrapRevision }}>
+    <MealBootstrapContext.Provider value={{ scopeKey: bootstrapScopeKey, notice: bootstrapNotice, revision: bootstrapRevision, settings: messSettings }}>
     <MealOffRequestsContext.Provider value={mealOffRequestsValue}>
     <RealtimeEventsContext.Provider value={realtimeEvents}>
       <MealActionsContext.Provider value={actionsValue}>
@@ -1653,6 +1697,10 @@ export function useMealOffRequests() {
 
 export function useMealBootstrap() {
   return requireMealContext(useContext(MealBootstrapContext), 'useMealBootstrap');
+}
+
+export function useMessSettings() {
+  return requireMealContext(useContext(MealBootstrapContext), 'useMessSettings').settings;
 }
 
 export function useMealActions() {

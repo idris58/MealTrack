@@ -22,9 +22,17 @@ create table if not exists public.messes (
   id uuid primary key default gen_random_uuid(),
   name text not null check (length(trim(name)) > 0),
   creator_id uuid references public.profiles(id) on delete set null,
+  timezone text not null default 'Asia/Dhaka',
+  utility_split_policy text not null default 'equal' check (utility_split_policy in ('equal', 'prorated')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.messes add column if not exists timezone text not null default 'Asia/Dhaka';
+alter table public.messes add column if not exists utility_split_policy text not null default 'equal';
+alter table public.messes drop constraint if exists messes_utility_split_policy_check;
+alter table public.messes add constraint messes_utility_split_policy_check
+  check (utility_split_policy in ('equal', 'prorated'));
 
 -- Final migration state removed the obsolete code-based onboarding column.
 alter table public.messes drop column if exists invite_code;
@@ -67,6 +75,7 @@ create table if not exists public.cycles (
   closed_at timestamptz,
   finalized_at timestamptz,
   members_snapshot jsonb,
+  utility_split_policy text not null default 'prorated' check (utility_split_policy in ('equal', 'prorated')),
   created_at timestamptz not null default now(),
   mess_id uuid references public.messes(id) on delete set null,
   deleted_at timestamptz,
@@ -75,6 +84,13 @@ create table if not exists public.cycles (
 
 alter table public.cycles
   add column if not exists settlement_snapshot jsonb;
+
+-- Existing cycles retain the prior prorated calculation. New cycles snapshot
+-- the mess policy in start_new_cycle.
+alter table public.cycles add column if not exists utility_split_policy text not null default 'prorated';
+alter table public.cycles drop constraint if exists cycles_utility_split_policy_check;
+alter table public.cycles add constraint cycles_utility_split_policy_check
+  check (utility_split_policy in ('equal', 'prorated'));
 
 create table if not exists public.expenses (
   id uuid primary key default gen_random_uuid(),

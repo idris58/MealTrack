@@ -312,6 +312,7 @@ declare
   carry_member_id uuid;
   carry_member_name text;
   carry_amount numeric;
+  mess_utility_split_policy text;
   previous_balance numeric;
   deposit_id uuid;
   processed_members uuid[] := '{}'::uuid[];
@@ -328,6 +329,8 @@ begin
   -- Serialize cycle creation for this mess before checking the active cycle.
   perform 1 from public.messes where id = current_mess for update;
   if not found then raise exception 'Mess not found'; end if;
+  select utility_split_policy into mess_utility_split_policy
+  from public.messes where id = current_mess;
   select * into new_cycle from public.cycles
   where mess_id = current_mess and status = 'active'
   for update;
@@ -347,8 +350,8 @@ begin
     raise exception 'A pending cycle is required for carry-forwards';
   end if;
 
-  insert into public.cycles (name, status, user_id, mess_id, started_at)
-  values (trim(cycle_name_input), 'active', auth.uid(), current_mess, coalesce(started_at_input, now()))
+  insert into public.cycles (name, status, user_id, mess_id, started_at, utility_split_policy)
+  values (trim(cycle_name_input), 'active', auth.uid(), current_mess, coalesce(started_at_input, now()), mess_utility_split_policy)
   returning * into new_cycle;
 
   -- Freeze the current roster's membership baseline to this cycle's start.
@@ -401,6 +404,43 @@ begin
   return new_cycle;
 end;
 $$;
+
+create or replace function public.update_mess_preferences(
+  timezone_input text,
+  utility_split_policy_input text
+)
+returns public.messes
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  current_mess uuid := public.current_mess_id();
+  updated_mess public.messes;
+begin
+  if auth.uid() is null or current_mess is null or not public.has_mess_role(array['manager']) then
+    raise exception 'Only a mess manager can update mess settings';
+  end if;
+  if not exists (select 1 from pg_timezone_names where name = timezone_input) then
+    raise exception 'Choose a valid IANA time zone';
+  end if;
+  if utility_split_policy_input not in ('equal', 'prorated') then
+    raise exception 'Utility split policy must be equal or prorated';
+  end if;
+
+  update public.messes
+  set timezone = timezone_input,
+      utility_split_policy = utility_split_policy_input,
+      updated_at = now()
+  where id = current_mess
+  returning * into updated_mess;
+  if not found then raise exception 'Mess not found'; end if;
+  return updated_mess;
+end;
+$$;
+
+revoke all on function public.update_mess_preferences(text, text) from public, anon;
+grant execute on function public.update_mess_preferences(text, text) to authenticated;
 
 create or replace function public.post_notice(
   content_input text,
@@ -1426,14 +1466,12 @@ language sql
 security definer
 set search_path = public
 as $$
-  with local_clock as (
-    select (statement_timestamp() at time zone timezone_input)::date as local_date,
-           (statement_timestamp() at time zone timezone_input)::time as local_time
-  ),
-  candidate_cycles as (
-    select c.id, c.mess_id, c.user_id, clock.local_date, clock.local_time
+  with candidate_cycles as (
+    select c.id, c.mess_id, c.user_id,
+           (statement_timestamp() at time zone coalesce(m.timezone, timezone_input))::date as local_date,
+           (statement_timestamp() at time zone coalesce(m.timezone, timezone_input))::time as local_time
     from public.cycles c
-    cross join local_clock clock
+    left join public.messes m on m.id = c.mess_id
     where c.status = 'active'
       and c.deleted_at is null
   ),
@@ -1576,6 +1614,7 @@ as $$
         'id', c.id, 'name', c.name, 'status', c.status,
         'started_at', c.started_at, 'closed_at', c.closed_at,
         'finalized_at', c.finalized_at, 'members_snapshot', c.members_snapshot,
+        'utility_split_policy', c.utility_split_policy,
         'settlement_snapshot', c.settlement_snapshot
       ) order by c.started_at desc)
       from public.cycles c
@@ -1622,12 +1661,16 @@ as $$
   ),
   visible_cycles as (
     select c.id, c.name, c.status, c.started_at, c.closed_at, c.finalized_at,
-           c.members_snapshot, c.settlement_snapshot
+           c.members_snapshot, c.settlement_snapshot, c.utility_split_policy
     from public.cycles c
     where c.mess_id = (select mess_id from scope)
       and c.deleted_at is null
   )
   select jsonb_build_object(
+    'mess_settings', (
+      select jsonb_build_object('timezone', m.timezone, 'utility_split_policy', m.utility_split_policy)
+      from public.messes m where m.id = (select mess_id from scope)
+    ),
     'members', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', m.id, 'name', m.name, 'avatar', m.avatar,
@@ -1643,6 +1686,7 @@ as $$
         'started_at', c.started_at, 'closed_at', c.closed_at,
         'finalized_at', c.finalized_at,
         'members_snapshot', c.members_snapshot,
+        'utility_split_policy', c.utility_split_policy,
         'settlement_snapshot', c.settlement_snapshot
       ) order by c.started_at desc)
       from visible_cycles c

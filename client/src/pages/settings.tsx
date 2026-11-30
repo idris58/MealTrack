@@ -7,6 +7,7 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  Globe2,
   Loader2,
   Megaphone,
   Pencil,
@@ -14,6 +15,7 @@ import {
   RefreshCcw,
   Settings2,
   Share2,
+  Scale,
   ShoppingBag,
   Trash2,
   Users,
@@ -24,6 +26,7 @@ import {
 } from 'lucide-react';
 import { format, formatDistanceToNow, parseISO } from 'date-fns';
 import { Link } from 'wouter';
+import { toast } from 'sonner';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -37,7 +40,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useAuth } from '@/lib/auth-context';
-import { useCycleDetails, useMealActions, useMealCycles, useMealMembers, useMealStats } from '@/lib/meal-context';
+import { useCycleDetails, useMealActions, useMealCycles, useMealMembers, useMealStats, useMessSettings } from '@/lib/meal-context';
 import { formatCurrency, formatMealCount } from '@/lib/display-format';
 import { NotificationSettingsCard } from '@/components/settings/notification-settings-card';
 import { useNotice } from '@/lib/notice-context';
@@ -47,6 +50,7 @@ import { supabase } from '@/lib/supabase';
 import { broadcastSharedUpdate } from '@/lib/shared-update';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/page-header';
+import { getDateInTimeZone, getStartOfDayUtcInTimeZone } from '@/lib/date-utils';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -54,6 +58,91 @@ type ShareLinkConfig = {
   token: string;
   is_enabled: boolean;
 };
+
+const COMMON_TIMEZONES = [
+  'Asia/Dhaka', 'Asia/Kolkata', 'Asia/Kathmandu', 'Asia/Karachi', 'Asia/Dubai',
+  'Asia/Singapore', 'Asia/Kuala_Lumpur', 'Asia/Tokyo', 'Asia/Seoul', 'Asia/Bangkok',
+  'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'America/New_York',
+  'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Australia/Sydney', 'UTC',
+];
+const MESS_TIMEZONES: string[] = typeof Intl.supportedValuesOf === 'function'
+  ? Array.from(new Set([...Intl.supportedValuesOf('timeZone'), ...COMMON_TIMEZONES])).sort()
+  : COMMON_TIMEZONES;
+
+function MessPreferencesCard({ canManage }: { canManage: boolean }) {
+  const settings = useMessSettings();
+  const { updateMessSettings } = useMealActions();
+  const { isOnline } = useNetworkStatus();
+  const [timezone, setTimezone] = useState(settings.timezone);
+  const [utilitySplitPolicy, setUtilitySplitPolicy] = useState(settings.utilitySplitPolicy);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setTimezone(settings.timezone);
+    setUtilitySplitPolicy(settings.utilitySplitPolicy);
+  }, [settings.timezone, settings.utilitySplitPolicy]);
+
+  const dirty = timezone !== settings.timezone || utilitySplitPolicy !== settings.utilitySplitPolicy;
+  const save = async () => {
+    if (!canManage || !isOnline || saving || !dirty) return;
+    setSaving(true);
+    try {
+      await updateMessSettings({ timezone, utilitySplitPolicy });
+      toast.success('Mess settings saved');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not save mess settings.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader className="border-b bg-gradient-to-r from-sky-500/[0.07] to-transparent">
+        <CardTitle className="flex items-center gap-2 text-lg"><Globe2 className="h-5 w-5 text-sky-600" />Mess settings</CardTitle>
+        <p className="text-sm text-muted-foreground">Set the local time zone and how utility costs are shared.</p>
+      </CardHeader>
+      <CardContent className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
+        <label className="space-y-2 text-sm font-medium">
+          <span>Mess time zone</span>
+          <select
+            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+            value={timezone}
+            disabled={!canManage || !isOnline || saving}
+            onChange={(event) => setTimezone(event.target.value)}
+          >
+            {!MESS_TIMEZONES.includes(timezone) ? <option value={timezone}>{timezone}</option> : null}
+            {MESS_TIMEZONES.map((zone) => <option key={zone} value={zone}>{zone.replaceAll('_', ' ')}</option>)}
+          </select>
+          <span className="block text-xs font-normal text-muted-foreground">Meal dates, dashboards, and reminders follow this time zone.</span>
+        </label>
+
+        <label className="space-y-2 text-sm font-medium">
+          <span className="flex items-center gap-2"><Scale className="h-4 w-4 text-sky-600" />Utility split</span>
+          <select
+            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+            value={utilitySplitPolicy}
+            disabled={!canManage || !isOnline || saving}
+            onChange={(event) => setUtilitySplitPolicy(event.target.value as 'equal' | 'prorated')}
+          >
+            <option value="equal">Equal among cycle members</option>
+            <option value="prorated">Prorated by time in the cycle</option>
+          </select>
+          <span className="block text-xs font-normal text-muted-foreground">The selected policy is saved with each new cycle.</span>
+        </label>
+
+        {canManage ? (
+          <div className="flex items-center justify-between gap-3 sm:col-span-2">
+            {!isOnline ? <span className="text-xs text-muted-foreground">Reconnect to change mess settings.</span> : <span />}
+            <Button type="button" onClick={() => void save()} disabled={!dirty || saving || !isOnline}>
+              {saving ? 'Saving…' : 'Save mess settings'}
+            </Button>
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -76,6 +165,7 @@ function CycleManagementCard() {
   const { closeActiveCycle, renameActiveCycle, startNewCycle, suggestCycleName, loadCycleDetails } = useMealActions();
   const { canManageCycles } = useAuth();
   const { isOnline } = useNetworkStatus();
+  const { timezone } = useMessSettings();
 
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState('');
@@ -88,7 +178,7 @@ function CycleManagementCard() {
 
   const [startDialogOpen, setStartDialogOpen] = useState(false);
   const [cycleName, setCycleName] = useState('');
-  const [startDate, setStartDate] = useState<Date>(new Date());
+  const [startDate, setStartDate] = useState<Date>(() => getDateInTimeZone(new Date(), timezone));
   const [isStarting, setIsStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   // carry-forward: keyed by memberId, true = selected (default), false = deselected
@@ -117,8 +207,9 @@ function CycleManagementCard() {
   };
 
   const handleOpenStart = () => {
-    setCycleName(suggestCycleName(new Date()));
-    setStartDate(new Date()); setStartError(null);
+    const messNow = getDateInTimeZone(new Date(), timezone);
+    setCycleName(suggestCycleName(messNow));
+    setStartDate(messNow); setStartError(null);
     // Pre-load pending cycle details so member balances are available for carry-forward
     if (pendingCycle) {
       void loadCycleDetails(pendingCycle.id);
@@ -150,7 +241,7 @@ function CycleManagementCard() {
           .filter((m) => m.balance !== 0 && carryForwards[m.id] !== false)
           .map((m) => ({ memberId: m.id, amount: Math.round(m.balance * 100) / 100 }))
         : [];
-      await startNewCycle(cycleName.trim(), startDate.toISOString(), selectedCarryForwards.length > 0 ? selectedCarryForwards : undefined);
+      await startNewCycle(cycleName.trim(), getStartOfDayUtcInTimeZone(startDate, timezone).toISOString(), selectedCarryForwards.length > 0 ? selectedCarryForwards : undefined);
       setStartDialogOpen(false);
     }
     catch (err) { setStartError(err instanceof Error ? err.message : 'Failed to start cycle.'); }
@@ -854,6 +945,8 @@ export default function SettingsPage() {
       <div className="mx-auto max-w-3xl space-y-6 pb-16 sm:pb-20">
         <PageHeader icon={Settings2} title="Settings" description="Manage your reminder and notification preferences." descriptionClassName="block text-xs sm:text-sm" />
 
+        <MessPreferencesCard canManage={false} />
+
         <section id="notifications" className="scroll-mt-20">
           <NotificationSettingsCard />
         </section>
@@ -864,6 +957,8 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-8 pb-16 sm:space-y-10 sm:pb-20">
       <PageHeader icon={Settings2} title="Settings" description="Manage your cycle, shared view, notices, and reminders from one place." />
+
+      <MessPreferencesCard canManage={isManager} />
 
       {canManageCycles && (
         <section id="cycle-operations" className="scroll-mt-20">
