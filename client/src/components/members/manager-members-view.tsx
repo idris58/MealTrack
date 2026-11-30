@@ -303,13 +303,6 @@ export function ManagerMembersView() {
   const visibleArchivedMembers = archivedMembers.filter((member) => !countdownMemberIds.has(member.id));
   const hasFilters = Boolean(normalizedSearch) || memberSort !== 'custom';
 
-  const summary = useMemo(() => ({
-    total: members.length,
-    linked: members.filter((member) => !!member.profileId).length,
-    coordinators: profiles.filter((profile) => profile.role === 'coordinator' && members.some((member) => member.profileId === profile.id)).length,
-    netBalance: members.reduce((sum, member) => sum + getMemberStats(member.id).balance, 0),
-  }), [getMemberStats, members, profiles]);
-
   const clearFilters = () => {
     setMemberSearch('');
     setMemberSort('custom');
@@ -347,7 +340,6 @@ export function ManagerMembersView() {
     <TooltipProvider>
       <div className="space-y-6 pb-10">
         <MembersHeader
-          summary={summary}
           canManageMembers={canManageMembers}
           archivedCount={visibleArchivedMembers.length}
           onAdd={() => setIsAddOpen(true)}
