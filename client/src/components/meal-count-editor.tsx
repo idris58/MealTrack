@@ -3,7 +3,6 @@ import { CalendarDays, Check, ClipboardCopy, Copy, Minus, Plus, RotateCcw, Searc
 import { format } from 'date-fns';
 
 import { useMealCountEditor } from '@/hooks/use-meal-count-editor';
-import { parseLocalizedDecimal } from '@/lib/localized-number';
 import type { MealLog, Member } from '@/lib/meal-context';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -13,7 +12,6 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { displayMealCount, mealHeatClass } from '@/components/meals/meal-types';
 
 type MealCountEditorProps = {
   members: Member[];
@@ -114,7 +112,6 @@ export function MealCountEditor({
           <p className="py-6 text-center text-sm text-muted-foreground">No members match “{search}”.</p>
         ) : visibleMembers.map((member) => {
           const raw = editor.mealCounts[member.id] ?? '0';
-          const value = parseLocalizedDecimal(raw) || 0;
           return (
             <div key={member.id} className="flex items-center justify-between gap-3 rounded-xl border bg-card px-3 py-2">
               <div className="flex min-w-0 items-center gap-2.5">
@@ -143,20 +140,13 @@ export function MealCountEditor({
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </Button>
-                <div className="flex flex-col items-center gap-0.5">
-                  <Input
-                    className="h-8 w-16 px-1 text-center font-heading text-sm font-semibold tabular-nums"
-                    inputMode="decimal"
-                    aria-label={`Meals for ${member.name}`}
-                    value={raw}
-                    onChange={(event) => editor.setMealCount(member.id, event.target.value)}
-                  />
-                  {value > 0 ? (
-                    <span className={cn('rounded px-1.5 text-[10px] font-semibold tabular-nums', mealHeatClass(value))}>
-                      {displayMealCount(value)}
-                    </span>
-                  ) : null}
-                </div>
+                <Input
+                  className="h-8 w-16 px-1 text-center font-heading text-sm font-semibold tabular-nums"
+                  inputMode="decimal"
+                  aria-label={`Meals for ${member.name}`}
+                  value={raw}
+                  onChange={(event) => editor.setMealCount(member.id, event.target.value)}
+                />
                 <Button
                   type="button"
                   variant="outline"
