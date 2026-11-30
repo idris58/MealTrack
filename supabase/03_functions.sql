@@ -435,6 +435,14 @@ begin
   where id = current_mess
   returning * into updated_mess;
   if not found then raise exception 'Mess not found'; end if;
+
+  -- The current policy applies immediately to the open cycle. Closed and
+  -- pending cycles retain their saved policy for historical calculations.
+  update public.cycles
+  set utility_split_policy = utility_split_policy_input
+  where mess_id = current_mess
+    and status = 'active';
+
   return updated_mess;
 end;
 $$;

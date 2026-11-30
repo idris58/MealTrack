@@ -1241,6 +1241,9 @@ export function MealProvider({ children }: { children: ReactNode }) {
       timezone: data?.timezone ?? settings.timezone,
       utilitySplitPolicy: data?.utility_split_policy ?? settings.utilitySplitPolicy,
     });
+    setCycles((previous) => previous.map((cycle) => cycle.status === 'active'
+      ? { ...cycle, utilitySplitPolicy: data?.utility_split_policy ?? settings.utilitySplitPolicy }
+      : cycle));
     void broadcastSharedUpdate();
   }, []);
 
