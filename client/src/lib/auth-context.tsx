@@ -122,9 +122,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const fetchProfile = useCallback(async () => {
+  const fetchProfile = useCallback(async (showLoading = true) => {
     if (!profileUserId) return;
-    setProfileLoading(true);
+    if (showLoading) setProfileLoading(true);
     setProfileError(null);
     const { data, error } = await supabase
       .from("profiles")
@@ -146,7 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         /* ignore */
       }
     }
-    setProfileLoading(false);
+    if (showLoading) setProfileLoading(false);
   }, [profileUserId]);
 
   useEffect(() => {
@@ -210,7 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!profileUserId) return;
 
     const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") void fetchProfile();
+      if (document.visibilityState === "visible") void fetchProfile(false);
     };
     document.addEventListener("visibilitychange", refreshWhenVisible);
 
@@ -219,7 +219,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${profileUserId}` },
-        () => void fetchProfile(),
+        () => void fetchProfile(false),
       )
       .subscribe();
 
