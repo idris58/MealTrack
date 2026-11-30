@@ -1451,7 +1451,6 @@ as $$
     where p.role in ('manager', 'coordinator')
       and p.reminder_time <= c.local_time
       and p.notification_preferences->>'global' is distinct from 'false'
-      and p.notification_preferences->'categories'->>'mealReminders' is distinct from 'false'
       and exists (
         select 1 from public.push_subscriptions s
         where s.user_id = p.id and s.audience = 'main'

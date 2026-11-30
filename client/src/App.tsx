@@ -161,8 +161,7 @@ function NotificationOnboardingToast() {
   const autoSubscribeAttemptedFor = useRef<string | null>(null);
   const [toastDismissed, setToastDismissed] = useState(false);
   const dismissalKey = user ? `mealtrack:notification-onboarding-dismissed:${user.id}` : null;
-  const notificationsEnabled = preferences?.global !== false &&
-    (preferences?.categories?.notices !== false || preferences?.categories?.mealReminders !== false);
+  const notificationsEnabled = preferences?.global !== false;
 
   useEffect(() => { setToastDismissed(false); }, [user?.id]);
 

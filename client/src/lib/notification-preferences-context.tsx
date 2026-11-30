@@ -41,23 +41,15 @@ export function NotificationPreferencesProvider({ children }: { children: ReactN
     if (!userId || !profile) throw new Error('Sign in to update notification preferences.');
 
     const current = preferences ?? toPreferences(profile) ?? { reminderTime: '22:00' };
-    const nextCategories = patch.categories
-      ? { ...(current.categories ?? {}), ...patch.categories }
-      : current.categories;
     const next = {
       ...current,
       ...patch,
-      ...(nextCategories ? { categories: nextCategories } : {}),
     };
     const { error } = await supabase
       .from('profiles')
       .update({
         notification_preferences: {
-          ...(profile.notification_preferences ?? {}),
-          ...(current.global !== undefined ? { global: current.global } : {}),
-          ...(current.categories ? { categories: current.categories } : {}),
-          ...(patch.global !== undefined ? { global: patch.global } : {}),
-          ...(nextCategories ? { categories: nextCategories } : {}),
+          global: patch.global ?? current.global ?? true,
         },
         ...(patch.reminderTime ? { reminder_time: `${patch.reminderTime}:00` } : {}),
       })

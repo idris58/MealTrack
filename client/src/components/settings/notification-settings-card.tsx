@@ -29,8 +29,6 @@ export function NotificationSettingsCard() {
   const [checkingPermission, setCheckingPermission] = useState(false);
 
   const globalEnabled = preferences?.global !== false;
-  const noticesEnabled = preferences?.categories?.notices !== false;
-  const mealRemindersEnabled = preferences?.categories?.mealReminders !== false;
 
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -113,9 +111,8 @@ export function NotificationSettingsCard() {
     }
   })();
 
-  const handlePreferenceToggle = (key: 'global' | 'notices' | 'mealReminders', checked: boolean) => {
-    const patch = key === 'global' ? { global: checked } : { categories: { [key]: checked } };
-    void savePreferences(patch, 'Notification preference saved.');
+  const handlePreferenceToggle = (checked: boolean) => {
+    void savePreferences({ global: checked }, 'Notification preference saved.');
   };
 
   const isBlocked = permission === 'denied';
@@ -132,7 +129,7 @@ export function NotificationSettingsCard() {
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-600 dark:text-violet-400">Reminders</p>
               <CardTitle className="mt-0.5 text-lg font-bold font-heading">Push Notifications</CardTitle>
-              <p className="mt-1 text-xs sm:text-sm text-muted-foreground">Manage your notification categories and reminder schedule.</p>
+              <p className="mt-1 text-xs sm:text-sm text-muted-foreground">Choose whether you receive notifications and set your reminder time.</p>
             </div>
             <div className="flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 ring-1 ring-violet-500/20">
               <BellRing className="h-4.5 w-4.5 text-violet-600 dark:text-violet-400" />
@@ -190,42 +187,17 @@ export function NotificationSettingsCard() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-sm font-semibold">Notifications</p>
-                <p className="text-xs text-muted-foreground">Master switch for all logged-in push notifications.</p>
+                <p className="text-xs text-muted-foreground">Turn all MealTrack push notifications on or off.</p>
               </div>
               <Switch
                 checked={globalEnabled}
                 disabled={isBlocked || preferencesLoading || preferencesSaving}
-                onCheckedChange={(checked) => handlePreferenceToggle('global', checked)}
+                onCheckedChange={handlePreferenceToggle}
                 aria-label="Toggle all notifications"
               />
             </div>
-            <div className={cn('space-y-3 border-t pt-3', (!globalEnabled || isBlocked) && 'opacity-60')}>
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-sm font-medium">Notice notifications</p>
-                  <p className="text-xs text-muted-foreground">Receive alerts when a new mess notice is posted.</p>
-                </div>
-                <Switch
-                  checked={noticesEnabled}
-                  disabled={isBlocked || !globalEnabled || preferencesLoading || preferencesSaving}
-                  onCheckedChange={(checked) => handlePreferenceToggle('notices', checked)}
-                  aria-label="Toggle notice notifications"
-                />
-              </div>
-              {canManageMealReminders && (
-                <>
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="text-sm font-medium">Meal-log reminders</p>
-                      <p className="text-xs text-muted-foreground">Get an alert when today&apos;s active-cycle meal log has not been saved.</p>
-                    </div>
-                    <Switch
-                      checked={mealRemindersEnabled}
-                      disabled={isBlocked || !globalEnabled || preferencesLoading || preferencesSaving}
-                      onCheckedChange={(checked) => handlePreferenceToggle('mealReminders', checked)}
-                      aria-label="Toggle meal log reminders"
-                    />
-                  </div>
+            {canManageMealReminders && (
+              <div className={cn('space-y-3 border-t pt-3', isBlocked && 'opacity-60')}>
                   <label className="block space-y-1 text-xs font-medium">
                     <span className="flex items-center justify-between">
                       <span>
@@ -240,18 +212,17 @@ export function NotificationSettingsCard() {
                     <input
                       type="time"
                       value={reminderTime}
-                      disabled={isBlocked || !globalEnabled || !mealRemindersEnabled || preferencesLoading}
+                      disabled={isBlocked || preferencesLoading}
                       onChange={(event) => handleReminderTimeChange(event.target.value)}
                       onBlur={handleReminderTimeBlur}
                       className="mt-1 flex h-10 w-full rounded-md border bg-background px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                     />
                   </label>
                   <p className="text-xs text-muted-foreground">
-                    Next reminder: {!isBlocked && globalEnabled && mealRemindersEnabled ? nextRun : isBlocked ? 'Notifications blocked by browser.' : 'Enable meal reminders to schedule.'}
+                    Next reminder: {isBlocked ? 'Notifications blocked by browser.' : globalEnabled ? nextRun : 'Notifications are off.'}
                   </p>
-                </>
-              )}
-            </div>
+              </div>
+            )}
 
             {preferencesMessage && <p className="text-xs text-emerald-600">{preferencesMessage}</p>}
             {preferencesError && <p className="text-xs text-red-600">{preferencesError}</p>}

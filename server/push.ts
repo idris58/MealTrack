@@ -31,13 +31,6 @@ type PushSubscriptionRow = {
 
 type NotificationPreferences = {
   global?: boolean;
-  categories?: {
-    notices?: boolean;
-    mealReminders?: boolean;
-    deposits?: boolean;
-    settlements?: boolean;
-    mealOff?: boolean;
-  };
 };
 
 function parseNotificationPreferences(value: unknown): NotificationPreferences {
@@ -45,13 +38,9 @@ function parseNotificationPreferences(value: unknown): NotificationPreferences {
   return value as NotificationPreferences;
 }
 
-function allowsNotification(
-  value: unknown,
-  category: "notices" | "mealReminders" | "deposits" | "settlements" | "mealOff",
-) {
+function allowsNotification(value: unknown) {
   const preferences = parseNotificationPreferences(value);
-  if (preferences.global === false) return false;
-  return preferences.categories?.[category] !== false;
+  return preferences.global !== false;
 }
 
 const DEFAULT_TIMEZONE = process.env.NOTIFICATION_TIMEZONE || "Asia/Dhaka";
@@ -465,7 +454,7 @@ export async function sendNoticePushToMessMembers(
     return;
   }
 
-  const eligibleProfiles = (profiles || []).filter((profile: { id: string; notification_preferences: unknown }) => allowsNotification(profile.notification_preferences, "notices"));
+  const eligibleProfiles = (profiles || []).filter((profile: { id: string; notification_preferences: unknown }) => allowsNotification(profile.notification_preferences));
   const profileIds = eligibleProfiles.map((p: { id: string }) => p.id);
   if (profileIds.length === 0) return;
 
@@ -564,7 +553,7 @@ export async function sendDepositPush({
     .eq("mess_id", messId)
     .maybeSingle();
 
-  if (!allowsNotification(profile?.notification_preferences, "deposits")) {
+  if (!allowsNotification(profile?.notification_preferences)) {
     return;
   }
 
@@ -631,7 +620,7 @@ export async function sendSettlementPendingPush({
       .eq("mess_id", messId)
       .maybeSingle();
 
-    if (!allowsNotification(profile?.notification_preferences, "settlements")) {
+    if (!allowsNotification(profile?.notification_preferences)) {
       continue;
     }
 
@@ -683,7 +672,7 @@ export async function sendMealOffRequestSubmittedPush({
   if (staffError || !staffProfiles || staffProfiles.length === 0) return;
 
   const eligibleStaff = staffProfiles.filter((p) =>
-    allowsNotification(p.notification_preferences, "mealOff"),
+    allowsNotification(p.notification_preferences),
   );
 
   const periodLabel = mealPeriod === "all_day" ? "all meals" : mealPeriod;
@@ -738,7 +727,7 @@ export async function sendMealOffRequestDecidedPush({
     .maybeSingle();
 
   if (profileError || !targetProfile) return;
-  if (!allowsNotification(targetProfile.notification_preferences, "mealOff")) return;
+  if (!allowsNotification(targetProfile.notification_preferences)) return;
 
   const periodLabel = mealPeriod === "all_day" ? "all meals" : mealPeriod;
   const periodText =
