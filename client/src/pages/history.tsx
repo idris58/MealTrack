@@ -954,7 +954,7 @@ export default function HistoryPage() {
             <Button variant="outline" size="sm" asChild className="gap-1.5 border-border/80 bg-background/80 shadow-sm transition-all hover:bg-background hover:shadow shrink-0 sm:h-9">
               <Link href="/app/changelog">
                 <ScrollText className="h-4 w-4 text-primary" />
-                <span>Changelog</span>
+                <span>Activity log</span>
               </Link>
             </Button>
           ) : null}

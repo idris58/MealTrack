@@ -83,7 +83,7 @@ const MANAGER_MOBILE_NAV_ITEMS: NavItem[] = [
 const MORE_ITEMS = [
   { icon: FileBarChart, label: 'Reports', href: '/app/reports', desc: 'Summary analytics, PDF & Excel export' },
   { icon: History, label: 'History', href: '/app/history', desc: 'Archived cycles, settlements & ledger' },
-  { icon: Sparkles, label: 'Changelog', href: '/app/changelog', desc: 'Recent features and updates' },
+  { icon: Sparkles, label: 'Activity log', href: '/app/changelog', desc: 'Audit trail of mess activity and changes' },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {

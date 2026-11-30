@@ -836,7 +836,7 @@ export default function ChangelogPage() {
 
   return (
     <div className="space-y-6 pb-10">
-      <PageHeader icon={ScrollText} title="Changelog" description={pendingCycle
+      <PageHeader icon={ScrollText} title="Activity log" description={pendingCycle
         ? 'Track settlement changes in the pending cycle alongside new active cycle activity.'
         : activeCycle
           ? 'Track create, update, and delete activity for the current active cycle.'

@@ -18,7 +18,7 @@ const buttonVariants = cva(
         warning: "bg-warning text-warning-foreground shadow-sm hover:bg-warning/90",
         info: "bg-info text-info-foreground shadow-sm hover:bg-info/90",
         outline:
-          " border [border-color:var(--button-outline)] shadow-xs active:shadow-none ",
+          " border [border-color:hsl(var(--button-outline))] shadow-xs active:shadow-none ",
         secondary:
           "border bg-secondary text-secondary-foreground border border-secondary-border ",
         ghost: "border border-transparent",

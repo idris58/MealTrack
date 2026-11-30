@@ -85,27 +85,10 @@ function PageLoadingSkeleton() {
   );
 }
 
-const ROUTE_TITLES: Record<string, string> = {
-  "/app": "Dashboard",
-  "/app/members": "Members",
-  "/app/expenses": "Expenses",
-  "/app/meals": "Meals",
-  "/app/reports": "Reports",
-  "/app/history": "History",
-  "/app/changelog": "Changelog",
-  "/app/settings": "Settings",
-  "/app/profile": "Profile",
-};
-
 function Router() {
   const { initialLoading, dataError } = useMealStatus();
   const { retryLoadData } = useMealActions();
   const [location] = useLocation();
-
-  useEffect(() => {
-    const title = ROUTE_TITLES[location];
-    document.title = title ? `${title} | MealTrack` : "MealTrack";
-  }, [location]);
 
   if (initialLoading && !dataError) {
     return <AppLoadingSkeleton message="Loading your meal data..." />;
@@ -399,8 +382,8 @@ function AppShell() {
       "/reports": "Reports - MealTrack",
       "/app/reports": "Reports - MealTrack",
       "/app/history": "History - MealTrack",
-      "/changelog": "Changelog - MealTrack",
-      "/app/changelog": "Changelog - MealTrack",
+      "/changelog": "Activity log - MealTrack",
+      "/app/changelog": "Activity log - MealTrack",
       "/settings": "Settings - MealTrack",
       "/app/settings": "Settings - MealTrack",
       "/app/profile": "Profile - MealTrack",

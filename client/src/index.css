@@ -3,6 +3,18 @@
 
 @custom-variant dark (&:is(.dark *));
 
+.hover-elevate:hover {
+  box-shadow: inset 0 0 0 9999px rgb(0 0 0 / 0.06);
+}
+
+.dark .hover-elevate:hover {
+  box-shadow: inset 0 0 0 9999px rgb(255 255 255 / 0.08);
+}
+
+.active-elevate-2:active {
+  transform: translateY(1px);
+}
+
 @theme inline {
   --font-sans: 'DM Sans', 'Hind Siliguri', sans-serif;
   --font-heading: 'Outfit', 'Hind Siliguri', sans-serif;
