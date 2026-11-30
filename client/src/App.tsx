@@ -15,6 +15,7 @@ import { AppBadgeManager } from "@/components/app-badge-manager";
 import { supabase } from "@/lib/supabase";
 import { PushNotificationsProvider, useMainPushNotifications } from "@/lib/push-notifications";
 import { NotificationPreferencesProvider, useNotificationPreferences } from "@/lib/notification-preferences-context";
+import { QuickActionsProvider } from "@/lib/quick-actions-context";
 import { ErrorBoundary } from "@/components/error-boundary";
 const AuthPage = lazy(() => import("@/pages/auth"));
 const ChangelogPage = lazy(() => import("@/pages/changelog"));
@@ -488,7 +489,9 @@ function AppShell() {
           <AppBadgeManager />
           <OfflineToastManager />
           <NotificationOnboardingToast />
-          <Router />
+          <QuickActionsProvider>
+            <Router />
+          </QuickActionsProvider>
         </NoticeProvider>
       </PushNotificationsProvider>
     </MealProvider>

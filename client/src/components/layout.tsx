@@ -23,6 +23,7 @@ import { PwaInstallButton } from '@/components/pwa-install-button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useAuth } from '@/lib/auth-context';
+import { useQuickActions, type QuickAction } from '@/lib/quick-actions-context';
 import { cn, getInitials } from '@/lib/utils';
 import { prefetchRoute } from '@/lib/route-prefetch';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -93,6 +94,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [isMoreSheetOpen, setIsMoreSheetOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const { user, profile, signOut } = useAuth();
+  const { requestAction } = useQuickActions();
   const { notice } = useNotice();
   const currentPath = location.split(/[?#]/, 1)[0];
   const isCurrentPage = (href: string) => currentPath === href;
@@ -110,8 +112,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', handleShortcut);
   }, []);
 
-  const runQuickAction = (href: string) => {
+  const runQuickAction = (href: string, action?: QuickAction) => {
     setIsCommandOpen(false);
+    if (action) requestAction(action);
     const [path, hash] = href.split('#', 2);
     setLocation(path);
     if (hash) {
@@ -248,11 +251,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <CommandEmpty>No matching action found.</CommandEmpty>
           <CommandGroup heading="Quick actions">
             {(profile?.role !== 'member') && (
-              <CommandItem onSelect={() => runQuickAction('/app/expenses')}>
+              <CommandItem onSelect={() => runQuickAction('/app', 'expense')}>
                 <Receipt /> Add expense <CommandShortcut>↵</CommandShortcut>
               </CommandItem>
             )}
-            <CommandItem onSelect={() => runQuickAction('/app/meals')}>
+            <CommandItem onSelect={() => profile?.role === 'member' ? runQuickAction('/app/meals') : runQuickAction('/app', 'meal')}>
               <UtensilsCrossed /> Log meals <CommandShortcut>↵</CommandShortcut>
             </CommandItem>
             {profile?.role !== 'member' && (

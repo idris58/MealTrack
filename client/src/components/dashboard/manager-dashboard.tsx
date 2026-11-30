@@ -54,6 +54,7 @@ import { formatMealCount, formatMoney, formatSignedMoney } from '@/lib/display-f
 import { useCountUp } from '@/hooks/use-count-up';
 import { cn } from '@/lib/utils';
 import { getGreetingText, toDayKey } from '@/lib/date-utils';
+import { useQuickActions } from '@/lib/quick-actions-context';
 import { DashboardEmptyState, DashboardPanel } from '@/components/dashboard/dashboard-primitives';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -295,7 +296,7 @@ export function ManagerDashboard() {
   const { activeCycle, pendingCycle } = useMealCycles();
   const { activeCycleChangelogEntries } = useMealChangelog();
   const { loadMoreChangelogEntries } = useMealActions();
-  const { pendingSyncIds, failedSyncOps } = useMealStatus();
+  const { pendingSyncIds, failedSyncOps, initialLoading } = useMealStatus();
   const { pendingCount: sharedPendingMealOff } = useMealOffRequests();
   const { profile, canManageExpenses, canOperateMeals, canManageDeposits, canManageCycles } = useAuth();
   const pendingMealOff = canOperateMeals ? sharedPendingMealOff : 0;
@@ -308,8 +309,23 @@ export function ManagerDashboard() {
   const [depositOpen, setDepositOpen] = useState<{ memberId?: string; amount?: number } | null>(null);
   const [feedTab, setFeedTab] = useState<'activity' | 'expenses'>('activity');
   const [showAllAttention, setShowAllAttention] = useState(false);
+  const { pendingAction, clearAction } = useQuickActions();
   const firstName = (profile?.full_name ?? 'there').trim().split(' ')[0];
   const canPostNotice = profile?.role === 'manager' || profile?.role === 'coordinator';
+
+  useEffect(() => {
+    if (!pendingAction || initialLoading) return;
+
+    if (pendingAction === 'expense' && canManageExpenses && activeCycle) {
+      setExpenseOpen(true);
+    } else if (pendingAction === 'meal' && canOperateMeals && activeCycle && members.length > 0) {
+      setMealOpen(true);
+    } else {
+      setLocation(pendingAction === 'expense' ? '/app/expenses' : '/app/meals');
+    }
+
+    clearAction();
+  }, [activeCycle, canManageExpenses, canOperateMeals, clearAction, initialLoading, members.length, pendingAction, setLocation]);
 
   const goToCycleSettings = () => {
     setLocation('/app/settings');
