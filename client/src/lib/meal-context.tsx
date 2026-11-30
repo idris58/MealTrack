@@ -549,7 +549,16 @@ export function MealProvider({ children }: { children: ReactNode }) {
 
   const historyMemberIdsByCycle = useMemo(() => {
     const grouped = new Map<string, Set<string>>();
+    const historyRelevantCycleIds = new Set(
+      cycles
+        .filter((cycle) => cycle.status === 'active' || cycle.status === 'pending'
+          || (!cycle.membersSnapshot && loadedCycleIds.has(cycle.id)))
+        .map((cycle) => cycle.id),
+    );
+    if (historyRelevantCycleIds.size === 0) return grouped;
+
     const addMember = (cycleId: string, memberId: string) => {
+      if (!historyRelevantCycleIds.has(cycleId)) return;
       const memberIds = grouped.get(cycleId) ?? new Set<string>();
       memberIds.add(memberId);
       grouped.set(cycleId, memberIds);
@@ -557,7 +566,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
     for (const log of allMealLogs) addMember(log.cycleId, log.memberId);
     for (const deposit of allDeposits) addMember(deposit.cycleId, deposit.memberId);
     return grouped;
-  }, [allMealLogs, allDeposits]);
+  }, [cycles, loadedCycleIds, allMealLogs, allDeposits]);
 
   const activeCycleChangelogEntries = useMemo(
     () => activeCycle ? allChangelogEntries.filter((entry) => entry.cycleId === activeCycle.id) : [],

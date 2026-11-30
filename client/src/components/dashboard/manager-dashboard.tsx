@@ -337,26 +337,25 @@ export function ManagerDashboard() {
     const today = startOfDay(new Date());
     const start = startOfDay(parseISO(activeCycle.startedAt));
     const elapsed = Math.min(400, Math.max(1, differenceInCalendarDays(today, start) + 1));
-    const keys = Array.from({ length: elapsed }, (_, i) => toDayKey(addDays(start, i)));
-    const indexByKey = new Map(keys.map((key, index) => [key, index]));
-    const idxOf = (key: string) => {
-      const i = indexByKey.get(key);
-      if (i !== undefined) return i;
-      return key < keys[0] ? 0 : keys.length - 1;
-    };
-
-    const days = keys.map((k) => ({ key: k, meal: 0, fixed: 0, deposits: 0, meals: 0 }));
-    for (const e of expenses) days[idxOf(e.date.slice(0, 10))][e.type === 'meal' ? 'meal' : 'fixed'] += e.amount;
-    for (const d of deposits) days[idxOf(toDayKey(parseISO(d.createdAt)))].deposits += d.amount;
-    for (const l of mealLogs) days[idxOf(l.date.slice(0, 10))].meals += l.count;
+    const lastDayKey = toDayKey(addDays(start, elapsed - 1));
+    const isLastDay = (key: string) => elapsed === 1 || key >= lastDayKey;
 
     let cumMealExp = 0;
     let cumMeals = 0;
-    const rate: Array<number | null> = [];
-    for (const d of days) {
-      cumMealExp += d.meal;
-      cumMeals += d.meals;
-      rate.push(cumMeals > 0 ? cumMealExp / cumMeals : null);
+    let lastDayMealExp = 0;
+    let lastDayFixedExp = 0;
+    let lastDayMeals = 0;
+    for (const expense of expenses) {
+      if (expense.type === 'meal') {
+        cumMealExp += expense.amount;
+        if (isLastDay(expense.date.slice(0, 10))) lastDayMealExp += expense.amount;
+      } else if (isLastDay(expense.date.slice(0, 10))) {
+        lastDayFixedExp += expense.amount;
+      }
+    }
+    for (const log of mealLogs) {
+      cumMeals += log.count;
+      if (isLastDay(log.date.slice(0, 10))) lastDayMeals += log.count;
     }
 
     const totalSpent = stats.totalMealExpenses + stats.totalUtilityExpenses;
@@ -364,11 +363,13 @@ export function ManagerDashboard() {
     const runway = stats.remainingCash > 0 && burn > 0 ? Math.floor(stats.remainingCash / burn) : null;
     const usedPct = stats.totalDeposits > 0 ? Math.min(100, (totalSpent / stats.totalDeposits) * 100) : totalSpent > 0 ? 100 : 0;
 
-    const rateNow = rate[rate.length - 1];
-    const ratePrev = rate.length > 1 ? rate[rate.length - 2] : null;
+    const rateNow = cumMeals > 0 ? cumMealExp / cumMeals : null;
+    const previousMealCount = cumMeals - lastDayMeals;
+    const previousMealExpense = cumMealExp - lastDayMealExp;
+    const ratePrev = elapsed > 1 && previousMealCount > 0 ? previousMealExpense / previousMealCount : null;
     const rateDelta = rateNow != null && ratePrev ? ((rateNow - ratePrev) / ratePrev) * 100 : null;
 
-    const todaySpent = days[elapsed - 1].meal + days[elapsed - 1].fixed;
+    const todaySpent = lastDayMealExp + lastDayFixedExp;
 
     const todayKey = toDayKey(today);
     const todayLogs = mealLogs.filter((l) => l.date.slice(0, 10) === todayKey && l.count > 0);
@@ -388,7 +389,7 @@ export function ManagerDashboard() {
       rateDelta, todayMeals, todayByMember, hasLogToday,
       ledger, dues, totalDue, maxAbs,
     };
-  }, [activeCycle, expenses, deposits, mealLogs, stats, members, getMemberStats]);
+  }, [activeCycle, expenses, mealLogs, stats, members, getMemberStats]);
 
   const shareDues = async () => {
     if (!activeCycle || !v || v.dues.length === 0) return;
