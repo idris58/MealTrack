@@ -464,6 +464,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const hasLoadedDataRef = useRef(false);
+  const [hasLoadedData, setHasLoadedData] = useState(false);
   const loadedScopeRef = useRef<string | null>(null);
   const profilesMapRef = useRef<Map<string, ChangelogActor>>(new Map());
   const userId = user?.id ?? null;
@@ -675,6 +676,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
         lastSyncAtRef.current = snapshotWithQueue.syncAt ?? null;
         setDataError(null);
         hasLoadedDataRef.current = true;
+        setHasLoadedData(true);
         setLoading(false);
       }
     }
@@ -706,6 +708,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
           lastSyncAtRef.current = snapshotWithQueue.syncAt ?? null;
           setDataError(null);
           hasLoadedDataRef.current = true;
+          setHasLoadedData(true);
           setLoading(false);
           setRefreshing(false);
           return;
@@ -715,6 +718,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
       }
       setDataError('You are offline and no cached data was found. Connect to the internet to load your data.');
       hasLoadedDataRef.current = true;
+      setHasLoadedData(true);
       setLoading(false);
       setRefreshing(false);
       return;
@@ -760,6 +764,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
       lastSyncAtRef.current = bootstrap.sync_time ?? lastSyncAtRef.current;
       setDataError(null);
       hasLoadedDataRef.current = true;
+      setHasLoadedData(true);
 
     } catch (error) {
       console.error('Error loading data:', error);
@@ -793,6 +798,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
             lastSyncAtRef.current = snapshotWithQueue.syncAt ?? null;
             setDataError(null);
             hasLoadedDataRef.current = true;
+            setHasLoadedData(true);
             setLoading(false);
             setRefreshing(false);
             return;
@@ -1097,6 +1103,7 @@ export function MealProvider({ children }: { children: ReactNode }) {
     messId,
     loadedScopeRef,
     hasLoadedDataRef,
+    setHasLoadedData,
     setLoading,
     clearError: clearDataError,
     load: requestDataLoad,
@@ -1524,12 +1531,12 @@ export function MealProvider({ children }: { children: ReactNode }) {
   const statsValue = useMemo<MealStatsData>(() => ({ stats }), [stats]);
   const statusValue = useMemo<MealStatusData>(() => ({
     loading,
-    initialLoading: loading && !hasLoadedDataRef.current,
+    initialLoading: loading && !hasLoadedData,
     refreshing,
     pendingSyncIds,
     failedSyncOps,
     dataError,
-  }), [loading, refreshing, pendingSyncIds, failedSyncOps, dataError]);
+  }), [loading, hasLoadedData, refreshing, pendingSyncIds, failedSyncOps, dataError]);
   const changelogValue = useMemo<MealChangelogData>(() => ({
     activeCycleChangelogEntries,
     pendingCycleChangelogEntries,

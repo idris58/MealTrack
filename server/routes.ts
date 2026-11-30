@@ -297,6 +297,11 @@ function scopeFilter(scope: Scope): ["mess_id", string] {
 // than one web instance, fan out scope updates through Redis Pub/Sub or
 // Postgres LISTEN/NOTIFY so every instance with connected SSE clients receives them.
 const shareEventClients = new Map<string, Set<Response>>();
+// This protects a single server process. Cross-instance delivery still needs a
+// shared broker before the app is horizontally scaled.
+const MAX_SHARE_EVENT_CLIENTS = 250;
+const MAX_SHARE_EVENT_CLIENTS_PER_MESS = 30;
+let activeShareEventClientCount = 0;
 const sharedBroadcastTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const SHARED_PAYLOAD_CACHE_MS = 3_000;
 const SHARED_SERVER_INSTANCE_ID = randomUUID();
@@ -358,7 +363,10 @@ function invalidateSharedPayload(scope: Scope) {
 
 function addShareEventClient(key: string, res: Response) {
   const clients = shareEventClients.get(key) ?? new Set<Response>();
-  clients.add(res);
+  if (!clients.has(res)) {
+    clients.add(res);
+    activeShareEventClientCount += 1;
+  }
   shareEventClients.set(key, clients);
 }
 
@@ -368,7 +376,7 @@ function removeShareEventClient(key: string, res: Response) {
     return;
   }
 
-  clients.delete(res);
+  if (clients.delete(res)) activeShareEventClientCount = Math.max(0, activeShareEventClientCount - 1);
   if (clients.size === 0) {
     shareEventClients.delete(key);
   }
@@ -382,6 +390,7 @@ export function closeSharedEventStreams() {
     for (const client of Array.from(clients)) client.end();
   }
   shareEventClients.clear();
+  activeShareEventClientCount = 0;
 }
 
 function sendShareEvent(res: Response, event: string, payload: unknown) {
@@ -422,11 +431,12 @@ function broadcastSharingDisabled(scope: Scope) {
   const clients = shareEventClients.get(key);
   if (!clients) return;
 
+  shareEventClients.delete(key);
+  activeShareEventClientCount = Math.max(0, activeShareEventClientCount - clients.size);
   for (const client of Array.from(clients)) {
     sendShareEvent(client, "sharing-disabled", {});
     client.end();
   }
-  shareEventClients.delete(key);
 }
 
 async function getActiveNoticeForScope(scope: Scope): Promise<ActiveNotice> {
@@ -1177,6 +1187,11 @@ export async function registerRoutes(
     // (manager or coordinator) reach this viewer.
     const scope = scopeFromShareLink(shareLink);
     const eventKey = scopeKey(scope);
+    const scopeClientCount = shareEventClients.get(eventKey)?.size ?? 0;
+    if (activeShareEventClientCount >= MAX_SHARE_EVENT_CLIENTS || scopeClientCount >= MAX_SHARE_EVENT_CLIENTS_PER_MESS) {
+      res.setHeader("Retry-After", "30");
+      return res.status(503).json({ message: "Live updates are at capacity. Please retry shortly." });
+    }
 
     addShareEventClient(eventKey, res);
     sendShareEvent(res, "connected", { ok: true, version: sharedPayloadEtag(scope) });
