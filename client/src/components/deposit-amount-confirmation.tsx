@@ -2,7 +2,7 @@ import { AlertTriangle } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 
-export const LARGE_DEPOSIT_THRESHOLD = 3000;
+export const LARGE_DEPOSIT_THRESHOLD = 5000;
 
 export function DepositAmountConfirmation({
   amount,
