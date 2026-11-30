@@ -49,7 +49,7 @@ import {
 import { useAuth } from '@/lib/auth-context';
 import { useNotice } from '@/lib/notice-context';
 import { runMutation } from '@/lib/run-mutation';
-import { normalizeBengaliDigits } from '@/lib/localized-number';
+import { LOCALIZED_DECIMAL_INPUT_PATTERN, parseLocalizedDecimal } from '@/lib/localized-number';
 import { formatMealCount, formatMoney, formatSignedMoney } from '@/lib/display-format';
 import { useCountUp } from '@/hooks/use-count-up';
 import { cn } from '@/lib/utils';
@@ -74,7 +74,6 @@ import { toast } from 'sonner';
 
 const money = (n: number, digits = 0) => formatMoney(n, digits);
 const signedMoney = (n: number, digits = 0) => formatSignedMoney(n, digits);
-const validAmount = /^[0-9\u09E6-\u09EF]*\.?[0-9\u09E6-\u09EF]*$/;
 
 /** Settings is lazy-loaded, so wait for the target section to exist before scrolling. */
 function scrollWhenReady(id: string, tries = 25) {
@@ -211,7 +210,7 @@ function QuickDeposit({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const val = Number.parseFloat(normalizeBengaliDigits(amount.trim()));
+    const val = parseLocalizedDecimal(amount);
     if (busy || !memberId || !Number.isFinite(val) || val === 0) return;
     if (Math.abs(val) >= LARGE_DEPOSIT_THRESHOLD && !showConfirmLarge) {
       setShowConfirmLarge(true);
@@ -220,7 +219,7 @@ function QuickDeposit({
     await executeDeposit(val);
   };
 
-  const parsedAmount = Number.parseFloat(normalizeBengaliDigits(amount.trim()));
+  const parsedAmount = parseLocalizedDecimal(amount);
   const isLargeAmount = Number.isFinite(parsedAmount) && Math.abs(parsedAmount) >= LARGE_DEPOSIT_THRESHOLD;
   const selectedMemberName = members.find((member) => member.id === memberId)?.name;
 
@@ -246,7 +245,7 @@ function QuickDeposit({
           inputMode="decimal"
           placeholder="0"
           value={amount}
-          onChange={(e) => { if (validAmount.test(e.target.value)) { setAmount(e.target.value); setShowConfirmLarge(false); } }}
+          onChange={(e) => { if (LOCALIZED_DECIMAL_INPUT_PATTERN.test(e.target.value)) { setAmount(e.target.value); setShowConfirmLarge(false); } }}
           autoFocus
           disabled={busy}
         />

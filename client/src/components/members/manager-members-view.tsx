@@ -7,7 +7,9 @@
 
 import { useMealActions, useMealCycles, useMealMembers, useRealtimeEvents, type Member } from '@/lib/meal-context';
 import { formatMealCount } from '@/lib/display-format';
+import { LOCALIZED_DECIMAL_INPUT_PATTERN, parseLocalizedDecimal } from '@/lib/localized-number';
 import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -120,8 +122,8 @@ function DepositForm({ memberId, memberName, onClose }: { memberId: string; memb
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
-    const val = parseFloat(amount);
-    if (!isNaN(val) && val !== 0) {
+    const val = parseLocalizedDecimal(amount);
+    if (Number.isFinite(val) && val !== 0) {
       if (Math.abs(val) >= LARGE_DEPOSIT_THRESHOLD && !showConfirmLarge) {
         setShowConfirmLarge(true);
         return;
@@ -131,7 +133,7 @@ function DepositForm({ memberId, memberName, onClose }: { memberId: string; memb
   };
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setAmount(e.target.value);
+    if (LOCALIZED_DECIMAL_INPUT_PATTERN.test(e.target.value)) setAmount(e.target.value);
     if (showConfirmLarge) setShowConfirmLarge(false);
   };
 
@@ -140,8 +142,8 @@ function DepositForm({ memberId, memberName, onClose }: { memberId: string; memb
     if (showConfirmLarge) setShowConfirmLarge(false);
   };
 
-  const parsedVal = parseFloat(amount);
-  const isLarge = !isNaN(parsedVal) && Math.abs(parsedVal) >= LARGE_DEPOSIT_THRESHOLD;
+  const parsedVal = parseLocalizedDecimal(amount);
+  const isLarge = Number.isFinite(parsedVal) && Math.abs(parsedVal) >= LARGE_DEPOSIT_THRESHOLD;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 pt-4">
@@ -151,7 +153,7 @@ function DepositForm({ memberId, memberName, onClose }: { memberId: string; memb
       </div>
       <div className="space-y-2">
         <label className="text-sm font-medium">Amount {mode === 'deduct' ? '(deduction)' : '(deposit)'}</label>
-        <Input type="number" step="any" placeholder="0.00" value={amount} onChange={handleAmountChange} autoFocus disabled={isSubmitting} />
+        <Input type="text" inputMode="decimal" placeholder="0.00" value={amount} onChange={handleAmountChange} autoFocus disabled={isSubmitting} />
       </div>
 
       {showConfirmLarge && isLarge ? (
@@ -196,11 +198,12 @@ function MemberCard({
               </button>
             ) : null}
             <Avatar><AvatarFallback className="bg-primary/10 text-primary">{member.avatar}</AvatarFallback></Avatar>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <p className="font-bold">{member.name}</p>
-              {isLinked
-                ? <span title="Account Linked" className="inline-flex shrink-0"><Link2 className="h-3.5 w-3.5 text-emerald-500" /></span>
-                : <span title="Offline Member (Not Linked)" className="inline-flex shrink-0"><Link2Off className="h-3.5 w-3.5 text-gray-400" /></span>}
+              <Badge variant="outline" className={cn('inline-flex shrink-0 items-center gap-1 px-1.5 py-0 text-[10px]', isLinked ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground')}>
+                {isLinked ? <Link2 className="h-3 w-3" /> : <Link2Off className="h-3 w-3" />}
+                {isLinked ? 'Linked' : 'Unlinked'}
+              </Badge>
             </div>
           </div>
           {(onRename || onDelete) ? (
@@ -810,7 +813,7 @@ export function ManagerMembersView() {
                   {visibleMembers.map((member) => {
                     const stats = getMemberStats(member.id);
                     return <tr key={member.id}>
-                      <td className="px-4 py-3 font-medium">{member.name}{member.profileId ? <Link2 className="ml-2 inline h-3.5 w-3.5 text-emerald-500" /> : null}</td>
+                      <td className="px-4 py-3 font-medium"><span className="inline-flex flex-wrap items-center gap-1.5">{member.name}<Badge variant="outline" className={cn('inline-flex items-center gap-1 px-1.5 py-0 text-[10px]', member.profileId ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground')}>{member.profileId ? <Link2 className="h-3 w-3" /> : <Link2Off className="h-3 w-3" />}{member.profileId ? 'Linked' : 'Unlinked'}</Badge></span></td>
                       <td className="px-4 py-3 text-right tabular-nums">৳{member.deposit.toFixed(2)}</td>
                       <td className="px-4 py-3 text-right tabular-nums">{formatMealCount(member.mealsEaten)}</td>
                       <td className={cn('px-4 py-3 text-right font-semibold tabular-nums', stats.balance >= 0 ? 'text-emerald-600' : 'text-red-600')}>{stats.balance >= 0 ? '+' : '−'}৳{Math.round(Math.abs(stats.balance))}</td>
