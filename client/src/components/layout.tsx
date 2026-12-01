@@ -61,7 +61,7 @@ const NAV_ITEMS: NavItem[] = [
   { icon: Receipt, label: 'Expenses', href: '/app/expenses' },
   { icon: FileBarChart, label: 'Reports', href: '/app/reports' },
   { icon: History, label: 'History', href: '/app/history' },
-  { icon: Settings, label: 'Settings', href: '/app/settings' },
+  { icon: Settings, label: 'Settings', href: '/app/settings#account' },
 ];
 
 const MEMBER_MOBILE_NAV_ITEMS: NavItem[] = [
@@ -70,7 +70,7 @@ const MEMBER_MOBILE_NAV_ITEMS: NavItem[] = [
   { icon: Receipt, label: 'Expenses', href: '/app/expenses' },
   { icon: WalletCards, label: 'Deposits', href: '/app/members' },
   { icon: History, label: 'History', href: '/app/history' },
-  { icon: Settings, label: 'Settings', href: '/app/settings' },
+  { icon: Settings, label: 'Settings', href: '/app/settings#account' },
 ];
 
 const MANAGER_MOBILE_NAV_ITEMS: NavItem[] = [
@@ -78,7 +78,7 @@ const MANAGER_MOBILE_NAV_ITEMS: NavItem[] = [
   { icon: UtensilsCrossed, label: 'Meals', href: '/app/meals' },
   { icon: Receipt, label: 'Expenses', href: '/app/expenses' },
   { icon: Users, label: 'Members', href: '/app/members' },
-  { icon: Settings, label: 'Settings', href: '/app/settings' },
+  { icon: Settings, label: 'Settings', href: '/app/settings#account' },
 ];
 
 const MORE_ITEMS = [
@@ -97,7 +97,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { requestAction } = useQuickActions();
   const { notice } = useNotice();
   const currentPath = location.split(/[?#]/, 1)[0];
-  const isCurrentPage = (href: string) => currentPath === href;
+  const isCurrentPage = (href: string) => currentPath === href.split('#', 1)[0];
   const isHistoryNavActive = (href: string) => isCurrentPage(href)
     || (href === '/app/history' && currentPath === '/app/changelog');
 
@@ -205,9 +205,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <DropdownMenuSeparator />
 
         <DropdownMenuItem asChild>
-          <Link href="/app/profile" id="header-menu-profile" className="cursor-pointer gap-2">
+          <Link href="/app/settings#account" id="header-menu-profile" className="cursor-pointer gap-2">
             <User className="h-4 w-4" />
-            Profile
+            Account
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/app/settings#account" id="header-menu-settings" className="cursor-pointer gap-2">
+            <Settings className="h-4 w-4" />
+            Settings
           </Link>
         </DropdownMenuItem>
 
@@ -267,8 +273,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <CommandGroup heading="Navigate">
             <CommandItem onSelect={() => runQuickAction('/app')}><LayoutDashboard /> Dashboard</CommandItem>
             {profile?.role !== 'member' && <CommandItem onSelect={() => runQuickAction('/app/members')}><Users /> Members</CommandItem>}
-            <CommandItem onSelect={() => runQuickAction('/app/settings')}><Settings /> Settings</CommandItem>
-            <CommandItem onSelect={() => runQuickAction('/app/profile')}><User /> Profile</CommandItem>
+            <CommandItem onSelect={() => runQuickAction('/app/settings#account')}><Settings /> Settings</CommandItem>
+            <CommandItem onSelect={() => runQuickAction('/app/settings#account')}><User /> Account</CommandItem>
           </CommandGroup>
         </CommandList>
       </CommandDialog>
@@ -417,7 +423,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <SheetHeader className="pb-3 text-left">
               <SheetTitle className="text-base font-bold">More Options</SheetTitle>
               <SheetDescription className="text-xs text-muted-foreground">
-                Access reporting, archive records, and mess settings.
+                Access reporting, archive records, and the activity log.
               </SheetDescription>
             </SheetHeader>
             <div className="space-y-2 pt-1">

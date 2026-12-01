@@ -82,7 +82,7 @@ export function NoCycleState({ isMember }: { isMember: boolean }) {
       icon={Play}
       title="No active cycle"
       description="Start an active cycle before logging meals for your mess."
-      action={{ label: 'Start New Cycle', href: '/app/settings' }}
+      action={{ label: 'Start New Cycle', href: '/app/settings#cycle-operations' }}
     />
   );
 }

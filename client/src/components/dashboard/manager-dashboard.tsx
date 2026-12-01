@@ -48,7 +48,6 @@ import {
   useMessSettings,
 } from '@/lib/meal-context';
 import { useAuth } from '@/lib/auth-context';
-import { useNotice } from '@/lib/notice-context';
 import { runMutation } from '@/lib/run-mutation';
 import { LOCALIZED_DECIMAL_INPUT_PATTERN, parseLocalizedDecimal } from '@/lib/localized-number';
 import { formatMealCount, formatMoney, formatSignedMoney } from '@/lib/display-format';
@@ -65,7 +64,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { OnboardingTour } from '@/components/onboarding-tour';
 import { ExpenseForm } from '@/components/expense-form';
 import { MealCountEditor } from '@/components/meal-count-editor';
-import { NoticeDialog } from '@/components/notice-dialog';
 import { DepositAmountConfirmation, LARGE_DEPOSIT_THRESHOLD } from '@/components/deposit-amount-confirmation';
 import { toast } from 'sonner';
 
@@ -75,16 +73,6 @@ import { toast } from 'sonner';
 
 const money = (n: number, digits = 0) => formatMoney(n, digits);
 const signedMoney = (n: number, digits = 0) => formatSignedMoney(n, digits);
-
-/** Settings is lazy-loaded, so wait for the target section to exist before scrolling. */
-function scrollWhenReady(id: string, tries = 25) {
-  const el = document.getElementById(id);
-  if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    return;
-  }
-  if (tries > 0) window.setTimeout(() => scrollWhenReady(id, tries - 1), 100);
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Presentational pieces
@@ -301,12 +289,10 @@ export function ManagerDashboard() {
   const { profile, canManageExpenses, canOperateMeals, canManageDeposits, canManageCycles } = useAuth();
   const { timezone } = useMessSettings();
   const pendingMealOff = canOperateMeals ? sharedPendingMealOff : 0;
-  const { notice } = useNotice();
   const [, setLocation] = useLocation();
 
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [mealOpen, setMealOpen] = useState(false);
-  const [noticeOpen, setNoticeOpen] = useState(false);
   const [depositOpen, setDepositOpen] = useState<{ memberId?: string; amount?: number } | null>(null);
   const [feedTab, setFeedTab] = useState<'activity' | 'expenses'>('activity');
   const [showAllAttention, setShowAllAttention] = useState(false);
@@ -329,8 +315,11 @@ export function ManagerDashboard() {
   }, [activeCycle, canManageExpenses, canOperateMeals, clearAction, initialLoading, members.length, pendingAction, setLocation]);
 
   const goToCycleSettings = () => {
-    setLocation('/app/settings');
-    scrollWhenReady('cycle-operations');
+    setLocation('/app/settings#cycle-operations');
+  };
+
+  const goToNoticeSettings = () => {
+    setLocation('/app/settings#notice-board');
   };
 
   const v = useMemo(() => {
@@ -561,7 +550,7 @@ export function ManagerDashboard() {
             </Button>
           )}
           {canPostNotice && (
-            <Button size="sm" variant="outline" className="shrink-0 gap-1.5 bg-background/70" onClick={() => setNoticeOpen(true)}>
+            <Button size="sm" variant="outline" className="shrink-0 gap-1.5 bg-background/70" onClick={goToNoticeSettings}>
               <Megaphone className="h-4 w-4" />Notice
             </Button>
           )}
@@ -600,7 +589,6 @@ export function ManagerDashboard() {
             <p className="text-xs text-muted-foreground">Only the manager can start a new cycle.</p>
           )}
         </div>
-        {noticeOpen && <NoticeDialog mode={notice ? 'read' : 'post'} open={noticeOpen} onOpenChange={setNoticeOpen} />}
       </div>
     );
   }
@@ -904,7 +892,6 @@ export function ManagerDashboard() {
         </DialogContent>
       </Dialog>
 
-      {noticeOpen && <NoticeDialog mode={notice ? 'read' : 'post'} open={noticeOpen} onOpenChange={setNoticeOpen} />}
     </div>
   );
 }

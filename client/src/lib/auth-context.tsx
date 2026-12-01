@@ -28,6 +28,7 @@ interface AuthContextValue {
   canManageCycles: boolean;
   canManageMess: boolean;
   signOut: () => Promise<void>;
+  signOutAllDevices: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
 
@@ -270,6 +271,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         // A concurrent snapshot write must not survive a successful logout.
       }
+    },
+    signOutAllDevices: async () => {
+      const signedOutUserId = session?.user.id;
+      try {
+        await cleanupPushSubscriptionOnLogout(session?.access_token);
+      } catch {
+        // ignore push cleanup failures
+      }
+      try {
+        await clearOfflineData();
+      } catch {
+        // Storage may be unavailable in private browsing or under quota pressure.
+      }
+      const { error } = await supabase.auth.signOut({ scope: "global" });
+      if (error) throw error;
+      if (signedOutUserId) clearUserBrowserData(signedOutUserId);
     },
     refreshProfile: fetchProfile,
   };

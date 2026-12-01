@@ -273,7 +273,7 @@ export default function Expenses() {
               : 'You must start an active cycle before adding expenses.'}
           </p>
           {!isMember ? (
-            <Link href="/app/settings">
+            <Link href="/app/settings#cycle-operations">
               <Button className="gap-2 shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-transform bg-primary hover:bg-primary/95 text-primary-foreground font-semibold">
                 <Plus className="h-4 w-4" />
                 Start New Cycle

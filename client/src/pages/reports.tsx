@@ -807,7 +807,7 @@ export default function ReportsPage() {
                       <td colSpan={5} className="p-10 text-center" style={{ color: `${INK}99` }}>
                         <p>{activeCycle ? 'No active-cycle members to include in this statement.' : 'Start a cycle to create a statement for your mess.'}</p>
                         {!activeCycle && (
-                          <Link href="/app/settings">
+                          <Link href="/app/settings#cycle-operations">
                             <Button className="mt-4 gap-2">
                               <Play className="h-4 w-4" />
                               Start New Cycle
