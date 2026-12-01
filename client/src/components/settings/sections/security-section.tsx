@@ -58,7 +58,7 @@ export function SecuritySection({ access, headingId }: { access: SettingsAccess;
     setSigningOut(true);
     try {
       await signOutAllDevices();
-      toast.success('Signed out on all devices');
+      toast.success('Signed out here. Other devices will be signed out when they check their session.');
       setSessionsOpen(false);
     } catch (caught) {
       toast.error('Could not sign out all devices', {
@@ -138,7 +138,7 @@ export function SecuritySection({ access, headingId }: { access: SettingsAccess;
         open={sessionsOpen}
         onOpenChange={setSessionsOpen}
         title="Sign out on all devices?"
-        description="You will be signed out of MealTrack everywhere, including this device. Sign in again to continue."
+        description="This signs you out here and revokes other sessions. Open devices check their session when you return and every five minutes while active."
         confirmLabel="Sign out everywhere"
         destructive
         busy={signingOut}

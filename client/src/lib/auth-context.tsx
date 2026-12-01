@@ -33,6 +33,7 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+const REMOTE_SESSION_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 
 function clearUserBrowserData(userId: string) {
   try {
@@ -229,6 +230,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void supabase.removeChannel(profileChannel);
     };
   }, [profileUserId, fetchProfile]);
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+
+    let checking = false;
+    const checkRemoteSession = async () => {
+      if (checking || document.visibilityState !== "visible") return;
+      checking = true;
+      try {
+        const { error } = await supabase.auth.getUser();
+        const isRevokedSession = error?.name === "AuthSessionMissingError"
+          || ("code" in (error ?? {}) && error?.code === "session_not_found");
+        if (!isRevokedSession) return;
+
+        try {
+          await cleanupPushSubscriptionOnLogout(session?.access_token);
+        } catch {
+          // Session revocation should not depend on push cleanup.
+        }
+        try {
+          await clearOfflineData();
+        } catch {
+          // Keep the revoked session signed out if local storage is unavailable.
+        }
+        clearUserBrowserData(userId);
+      } finally {
+        checking = false;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") void checkRemoteSession();
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    const intervalId = window.setInterval(() => void checkRemoteSession(), REMOTE_SESSION_CHECK_INTERVAL_MS);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.clearInterval(intervalId);
+    };
+  }, [session?.access_token, session?.user?.id]);
 
   const isManager = profile?.role === "manager";
   const canOperate = isManager || profile?.role === "coordinator";
