@@ -1757,3 +1757,290 @@ $$;
 revoke all on function public.get_mess_bootstrap() from public, anon;
 grant execute on function public.get_mess_bootstrap() to authenticated;
 
+-- Export the full current mess dataset, including rows from closed cycles.
+create or replace function public.get_mess_backup()
+returns jsonb
+language plpgsql
+stable
+security invoker
+set search_path = public
+as $$
+declare
+  current_mess uuid := public.current_mess_id();
+  result jsonb;
+begin
+  if auth.uid() is null or current_mess is null or not public.has_mess_role(array['manager']) then
+    raise exception 'Only a mess manager can export a full mess backup';
+  end if;
+
+  select jsonb_build_object(
+    'format', 'mealtrack-mess-backup',
+    'version', 1,
+    'exportedAt', now(),
+    'messId', m.id,
+    'mess', jsonb_build_object(
+      'name', m.name,
+      'timezone', m.timezone,
+      'utilitySplitPolicy', m.utility_split_policy
+    ),
+    'members', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', member.id, 'name', member.name, 'avatar', member.avatar,
+        'profileId', member.profile_id, 'createdAt', member.created_at,
+        'joinedAt', member.joined_at, 'deletedAt', member.deleted_at,
+        'deleteExpiresAt', member.delete_expires_at, 'sortOrder', member.sort_order
+      ) order by member.sort_order asc nulls last, member.created_at asc)
+      from public.members member where member.mess_id = current_mess
+    ), '[]'::jsonb),
+    'cycles', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', c.id, 'name', c.name, 'status', c.status,
+        'startedAt', c.started_at, 'closedAt', c.closed_at,
+        'finalizedAt', c.finalized_at, 'membersSnapshot', c.members_snapshot,
+        'settlementSnapshot', c.settlement_snapshot,
+        'utilitySplitPolicy', c.utility_split_policy
+      ) order by c.started_at asc, c.id asc)
+      from public.cycles c
+      where c.mess_id = current_mess and c.deleted_at is null
+    ), '[]'::jsonb),
+    'expenses', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', e.id, 'cycleId', e.cycle_id, 'amount', e.amount,
+        'description', e.description, 'type', e.type, 'date', e.date,
+        'shoppedBy', e.shopped_by, 'shoppedByMemberId', e.shopped_by_member_id,
+        'createdAt', e.created_at, 'updatedAt', e.updated_at
+      ) order by e.date asc, e.id asc)
+      from public.expenses e
+      where e.mess_id = current_mess and e.deleted_at is null
+    ), '[]'::jsonb),
+    'mealLogs', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', ml.id, 'cycleId', ml.cycle_id, 'memberId', ml.member_id,
+        'date', ml.date, 'count', ml.count, 'createdAt', ml.created_at,
+        'updatedAt', ml.updated_at
+      ) order by ml.date asc, ml.id asc)
+      from public.meal_logs ml where ml.mess_id = current_mess
+    ), '[]'::jsonb),
+    'deposits', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', d.id, 'cycleId', d.cycle_id, 'memberId', d.member_id,
+        'amount', d.amount, 'kind', d.kind, 'note', d.note,
+        'createdAt', d.created_at
+      ) order by d.created_at asc, d.id asc)
+      from public.cycle_deposits d where d.mess_id = current_mess
+    ), '[]'::jsonb)
+  ) into result
+  from public.messes m
+  where m.id = current_mess;
+
+  return result;
+end;
+$$;
+
+revoke all on function public.get_mess_backup() from public, anon;
+grant execute on function public.get_mess_backup() to authenticated;
+
+-- Merge a backup atomically. Existing rows are never overwritten. All rows
+-- are assigned to the caller's current mess, with actor IDs set to the caller.
+create or replace function public.import_mess_backup(backup_input jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  current_mess uuid := public.current_mess_id();
+  backup_members jsonb;
+  backup_cycles jsonb;
+  backup_expenses jsonb;
+  backup_meal_logs jsonb;
+  backup_deposits jsonb;
+  imported_members integer := 0;
+  imported_cycles integer := 0;
+  imported_expenses integer := 0;
+  imported_meal_logs integer := 0;
+  imported_deposits integer := 0;
+  active_count integer;
+  backup_timezone text;
+  backup_utility_policy text;
+begin
+  if auth.uid() is null or current_mess is null or not public.has_mess_role(array['manager']) then
+    raise exception 'Only a mess manager can import a mess backup';
+  end if;
+  if coalesce(jsonb_typeof(backup_input), '') <> 'object'
+     or coalesce(backup_input->>'format', 'mealtrack-mess-backup') <> 'mealtrack-mess-backup'
+     or coalesce((backup_input->>'version')::integer, 1) <> 1 then
+    raise exception 'This is not a supported MealTrack mess backup';
+  end if;
+
+  backup_members := coalesce(backup_input->'members', '[]'::jsonb)
+    || coalesce(backup_input->'archivedMembers', '[]'::jsonb);
+  backup_cycles := coalesce(backup_input->'cycles', '[]'::jsonb);
+  backup_expenses := coalesce(backup_input->'expenses', '[]'::jsonb);
+  backup_meal_logs := coalesce(backup_input->'mealLogs', '[]'::jsonb);
+  backup_deposits := coalesce(backup_input->'deposits', '[]'::jsonb);
+
+  if jsonb_typeof(backup_members) <> 'array'
+     or jsonb_typeof(backup_cycles) <> 'array'
+     or jsonb_typeof(backup_expenses) <> 'array'
+     or jsonb_typeof(backup_meal_logs) <> 'array'
+     or jsonb_typeof(backup_deposits) <> 'array' then
+    raise exception 'The backup contains an invalid data section';
+  end if;
+  if jsonb_array_length(backup_members) + jsonb_array_length(backup_cycles)
+     + jsonb_array_length(backup_expenses) + jsonb_array_length(backup_meal_logs)
+     + jsonb_array_length(backup_deposits) > 200000 then
+    raise exception 'The backup contains too many records to import at once';
+  end if;
+  if exists (
+    select 1 from jsonb_to_recordset(backup_members) as incoming(name text)
+    where incoming.name is null or length(trim(incoming.name)) = 0
+  ) then
+    raise exception 'The backup contains a member without a name';
+  end if;
+
+  select count(*) into active_count
+  from jsonb_array_elements(backup_cycles) as items(item)
+  where item->>'status' = 'active';
+  if active_count > 1 then
+    raise exception 'The backup contains more than one active cycle';
+  end if;
+  if active_count = 1 and exists (
+    select 1 from public.cycles existing
+    where existing.mess_id = current_mess and existing.status = 'active' and existing.deleted_at is null
+      and existing.id <> (select (item->>'id')::uuid from jsonb_array_elements(backup_cycles) as items(item) where item->>'status' = 'active' limit 1)
+  ) then
+    raise exception 'Close the current active cycle before importing a backup with a different active cycle';
+  end if;
+
+  -- Prevent globally unique UUIDs in a backup from silently referring to rows
+  -- that belong to another mess.
+  if exists (select 1 from jsonb_array_elements(backup_members) as items(item) join public.members existing_row on existing_row.id = (item->>'id')::uuid where existing_row.mess_id is distinct from current_mess)
+     or exists (select 1 from jsonb_array_elements(backup_cycles) as items(item) join public.cycles existing_row on existing_row.id = (item->>'id')::uuid where existing_row.mess_id is distinct from current_mess)
+     or exists (select 1 from jsonb_array_elements(backup_expenses) as items(item) join public.expenses existing_row on existing_row.id = (item->>'id')::uuid where existing_row.mess_id is distinct from current_mess)
+     or exists (select 1 from jsonb_array_elements(backup_meal_logs) as items(item) join public.meal_logs existing_row on existing_row.id = (item->>'id')::uuid where existing_row.mess_id is distinct from current_mess)
+     or exists (select 1 from jsonb_array_elements(backup_deposits) as items(item) join public.cycle_deposits existing_row on existing_row.id = (item->>'id')::uuid where existing_row.mess_id is distinct from current_mess) then
+    raise exception 'The backup contains record IDs already used by another mess';
+  end if;
+
+  if exists (
+    select 1 from jsonb_array_elements(backup_expenses) as items(item)
+    where item->>'cycleId' is not null
+      and not exists (select 1 from public.cycles c where c.id = (item->>'cycleId')::uuid and c.mess_id = current_mess)
+      and not exists (select 1 from jsonb_array_elements(backup_cycles) as cycle_items(c) where c->>'id' = item->>'cycleId')
+  ) or exists (
+    select 1 from jsonb_array_elements(backup_meal_logs) as items(item)
+    where item->>'cycleId' is not null
+      and not exists (select 1 from public.cycles c where c.id = (item->>'cycleId')::uuid and c.mess_id = current_mess)
+      and not exists (select 1 from jsonb_array_elements(backup_cycles) as cycle_items(c) where c->>'id' = item->>'cycleId')
+  ) or exists (
+    select 1 from jsonb_array_elements(backup_deposits) as items(item)
+    where item->>'cycleId' is not null
+      and not exists (select 1 from public.cycles c where c.id = (item->>'cycleId')::uuid and c.mess_id = current_mess)
+      and not exists (select 1 from jsonb_array_elements(backup_cycles) as cycle_items(c) where c->>'id' = item->>'cycleId')
+  ) then
+    raise exception 'Every imported transaction must refer to a cycle in this backup or current mess';
+  end if;
+  if exists (
+    select 1 from jsonb_array_elements(backup_meal_logs) as items(item)
+    where not exists (select 1 from public.members m where m.id = (item->>'memberId')::uuid and m.mess_id = current_mess)
+      and not exists (select 1 from jsonb_array_elements(backup_members) as member_items(m) where m->>'id' = item->>'memberId')
+  ) or exists (
+    select 1 from jsonb_array_elements(backup_deposits) as items(item)
+    where not exists (select 1 from public.members m where m.id = (item->>'memberId')::uuid and m.mess_id = current_mess)
+      and not exists (select 1 from jsonb_array_elements(backup_members) as member_items(m) where m->>'id' = item->>'memberId')
+  ) then
+    raise exception 'Every meal and deposit must refer to a member in this backup or current mess';
+  end if;
+
+  insert into public.members (id, name, avatar, created_at, joined_at, user_id, mess_id, profile_id, deleted_at, delete_expires_at, sort_order)
+  select x.id, x.name, x.avatar, coalesce(x."createdAt", now()), coalesce(x."joinedAt", x."createdAt", now()),
+         auth.uid(), current_mess,
+         (select p.id from public.profiles p
+          where p.id = x."profileId" and p.mess_id = current_mess
+            and not exists (select 1 from public.members linked where linked.mess_id = current_mess and linked.profile_id = p.id)
+            and not exists (
+              select 1 from jsonb_to_recordset(backup_members) as incoming(id uuid, "profileId" uuid)
+              where incoming."profileId" = x."profileId" and incoming.id < x.id
+            )),
+         x."deletedAt", x."deleteExpiresAt", coalesce(x."sortOrder", 0)
+  from jsonb_to_recordset(backup_members) as x(
+    id uuid, name text, avatar text, "profileId" uuid, "createdAt" timestamptz,
+    "joinedAt" timestamptz, "deletedAt" timestamptz, "deleteExpiresAt" timestamptz, "sortOrder" integer
+  )
+  on conflict (id) do nothing;
+  get diagnostics imported_members = row_count;
+
+  insert into public.cycles (id, user_id, name, status, started_at, closed_at, finalized_at, members_snapshot, settlement_snapshot, utility_split_policy, mess_id)
+  select x.id, auth.uid(), x.name, x.status, coalesce(x."startedAt", now()), x."closedAt", x."finalizedAt",
+         x."membersSnapshot", x."settlementSnapshot", coalesce(x."utilitySplitPolicy", 'prorated'), current_mess
+  from jsonb_to_recordset(backup_cycles) as x(
+    id uuid, name text, status text, "startedAt" timestamptz, "closedAt" timestamptz,
+    "finalizedAt" timestamptz, "membersSnapshot" jsonb, "settlementSnapshot" jsonb, "utilitySplitPolicy" text
+  )
+  on conflict (id) do nothing;
+  get diagnostics imported_cycles = row_count;
+
+  insert into public.expenses (id, amount, description, type, shopped_by, shopped_by_member_id, date, created_at, updated_at, user_id, cycle_id, mess_id)
+  select x.id, x.amount, x.description, x.type, coalesce(x."shoppedBy", 'Unknown'),
+         case when exists (select 1 from public.members m where m.id = x."shoppedByMemberId" and m.mess_id = current_mess) then x."shoppedByMemberId" else null end,
+         coalesce(x.date, current_date), coalesce(x."createdAt", now()), now(), auth.uid(), x."cycleId", current_mess
+  from jsonb_to_recordset(backup_expenses) as x(
+    id uuid, "cycleId" uuid, amount numeric, description text, type text, date date,
+    "shoppedBy" text, "shoppedByMemberId" uuid, "createdAt" timestamptz
+  )
+  on conflict (id) do nothing;
+  get diagnostics imported_expenses = row_count;
+
+  insert into public.meal_logs (id, member_id, date, count, created_at, updated_at, user_id, cycle_id, mess_id)
+  select x.id, x."memberId", x.date, x.count, coalesce(x."createdAt", now()), now(), auth.uid(), x."cycleId", current_mess
+  from jsonb_to_recordset(backup_meal_logs) as x(
+    id uuid, "cycleId" uuid, "memberId" uuid, date date, count numeric, "createdAt" timestamptz
+  )
+  on conflict do nothing;
+  get diagnostics imported_meal_logs = row_count;
+
+  insert into public.cycle_deposits (id, user_id, cycle_id, member_id, amount, note, created_at, mess_id, kind)
+  select x.id, auth.uid(), x."cycleId", x."memberId", x.amount, x.note, coalesce(x."createdAt", now()), current_mess,
+         coalesce(x.kind, case when x.amount < 0 then 'refund' else 'deposit' end)
+  from jsonb_to_recordset(backup_deposits) as x(
+    id uuid, "cycleId" uuid, "memberId" uuid, amount numeric, kind text, note text, "createdAt" timestamptz
+  )
+  on conflict (id) do nothing;
+  get diagnostics imported_deposits = row_count;
+
+  if backup_input->'mess' is not null then
+    if jsonb_typeof(backup_input->'mess') <> 'object' then
+      raise exception 'The backup contains invalid mess settings';
+    end if;
+    backup_timezone := backup_input#>>'{mess,timezone}';
+    backup_utility_policy := backup_input#>>'{mess,utilitySplitPolicy}';
+    if backup_timezone is null or not exists (select 1 from pg_timezone_names where name = backup_timezone) then
+      raise exception 'The backup contains an invalid mess time zone';
+    end if;
+    if backup_utility_policy not in ('equal', 'prorated') then
+      raise exception 'The backup contains an invalid utility split policy';
+    end if;
+    update public.messes
+    set timezone = backup_timezone,
+        utility_split_policy = backup_utility_policy,
+        updated_at = now()
+    where id = current_mess;
+    update public.cycles
+    set utility_split_policy = backup_utility_policy
+    where mess_id = current_mess and status = 'active';
+  end if;
+
+  return jsonb_build_object(
+    'members', imported_members, 'cycles', imported_cycles,
+    'expenses', imported_expenses, 'mealLogs', imported_meal_logs,
+    'deposits', imported_deposits
+  );
+end;
+$$;
+
+revoke all on function public.import_mess_backup(jsonb) from public, anon;
+grant execute on function public.import_mess_backup(jsonb) to authenticated;
+
+notify pgrst, 'reload schema';
+
