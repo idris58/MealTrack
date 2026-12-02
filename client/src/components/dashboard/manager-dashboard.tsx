@@ -62,6 +62,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { OnboardingTour } from '@/components/onboarding-tour';
+import { CycleStatusStrip } from '@/components/cycles/cycle-status-strip';
+import { StartCycleButton } from '@/components/cycles/start-cycle-button';
 import { ExpenseForm } from '@/components/expense-form';
 import { MealCountEditor } from '@/components/meal-count-editor';
 import { DepositAmountConfirmation, LARGE_DEPOSIT_THRESHOLD } from '@/components/deposit-amount-confirmation';
@@ -314,10 +316,6 @@ export function ManagerDashboard() {
     clearAction();
   }, [activeCycle, canManageExpenses, canOperateMeals, clearAction, initialLoading, members.length, pendingAction, setLocation]);
 
-  const goToCycleSettings = () => {
-    setLocation('/app/settings#cycle-operations');
-  };
-
   const goToNoticeSettings = () => {
     setLocation('/app/settings#notice-board');
   };
@@ -518,19 +516,6 @@ export function ManagerDashboard() {
           <h1 className="mt-1 truncate font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
             {getGreetingText('Working late', getDateInTimeZone(new Date(), timezone))}, {firstName}
           </h1>
-          {activeCycle && v ? (
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                {activeCycle.name}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                Day {v.cycleDay} · started {format(parseISO(activeCycle.startedAt), 'd MMM')} · {members.length} member{members.length === 1 ? '' : 's'}
-              </span>
-            </div>
-          ) : (
-            <p className="mt-3 text-sm text-muted-foreground">No cycle is running right now.</p>
-          )}
         </div>
 
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] lg:flex-wrap lg:overflow-visible lg:pb-0">
@@ -584,7 +569,7 @@ export function ManagerDashboard() {
             </p>
           </div>
           {canManageCycles ? (
-            <Button className="gap-2" onClick={goToCycleSettings}><Play className="h-4 w-4" />Start new cycle</Button>
+            <StartCycleButton />
           ) : (
             <p className="text-xs text-muted-foreground">Only the manager can start a new cycle.</p>
           )}
@@ -852,6 +837,8 @@ export function ManagerDashboard() {
           </ul>
         )}
       </DashboardPanel>
+
+      {canManageCycles ? <CycleStatusStrip /> : null}
 
       {/* Dialogs */}
       <Dialog open={expenseOpen} onOpenChange={setExpenseOpen}>

@@ -1,4 +1,4 @@
-/** Shared visual primitives for the redesigned Settings area. */
+/** Shared visual primitives for Settings and shared cycle surfaces. */
 
 import type { ReactNode } from 'react';
 import { CheckCircle2, Info, Loader2, TriangleAlert, type LucideIcon } from 'lucide-react';
