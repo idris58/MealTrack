@@ -29,16 +29,16 @@ export const SEO: Record<SeoLocale, LocaleSeo> = {
     htmlLang: "en",
     ogLocale: "en_US",
     schemaLang: "en",
-    title: "MealTrack - Mess Management & Meal Tracking Software",
+    title: "MealTrack — Mess Management and Meal Tracking",
     description:
-      "Manage your mess with MealTrack — track daily meals, member deposits, bazar expenses, meal rates and monthly settlements in one simple app. Free to start.",
+      "Track daily meals, deposits, bazar costs and the meal rate for your mess. Close the month with every balance settled. Free to start.",
   },
   bn: {
     path: "/bn",
     htmlLang: "bn",
     ogLocale: "bn_BD",
     schemaLang: "bn-BD",
-    title: "MealTrack - মেস ব্যবস্থাপনা ও খাবার হিসাব অ্যাপ",
+    title: "MealTrack — মেস ম্যানেজমেন্ট ও খাবারের হিসাব",
     description:
       "MealTrack দিয়ে মেস চালান — খাবার, জমা, বাজারের খরচ, খাবারের হার ও মাসের শেষের হিসাব এক জায়গায়। ফ্রিতে শুরু করুন।",
   },

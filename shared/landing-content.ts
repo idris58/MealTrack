@@ -14,54 +14,54 @@ export interface FaqItem {
 export const LANDING_FAQS = [
   {
     q: "Is MealTrack free?",
-    a: "Yes. Anyone can sign up and create a mess for free — no card, no trial countdown. Joining a mess is free too; your manager's invite link is all you need.",
+    a: "Yes. Creating a mess and joining one are both free. There is no card and no trial countdown.",
   },
   {
     q: "How do I invite my housemates?",
-    a: "The manager creates an invite link from inside the app and shares it however works — chat, SMS, anything. Anyone who opens it can sign up and join that mess.",
+    a: "The manager creates an invite link inside the app and shares it in chat or by SMS. Anyone who opens it can make an account and join that mess.",
   },
   {
     q: "How does MealTrack split costs?",
-    a: "Meal expenses are split by meals actually eaten (meal rate = meal costs ÷ total meals). Utility and other fixed costs are split equally, prorated to how long each member was in the mess during the cycle.",
+    a: "Meal costs follow the meals actually eaten: meal rate = meal expenses ÷ total meals. For fixed costs like rent, gas and internet, each mess chooses an equal split or a split prorated to the days each member was in the mess.",
   },
   {
-    q: "What happens when the month ends?",
-    a: "The manager closes the cycle. MealTrack computes every member's balance — who pays in, who gets a refund — to whole-taka precision, and archives the cycle read-only in History.",
+    q: "What happens when the cycle ends?",
+    a: "The manager closes the cycle. MealTrack calculates each member's balance — who pays in and who gets a refund — to whole taka, then archives the cycle read-only in History.",
   },
   {
     q: "Who can see my mess's data?",
-    a: "Only the members of your mess. Numbers are never public. If the manager enables a shared (“Meal Code”) view, it's read-only and meant for sharing balances — and they control it.",
+    a: "Only members of your mess. Nothing is public by default. The manager can turn on a read-only Meal Code view for sharing balances, and can disable it at any time.",
   },
   {
     q: "Do I need to install anything?",
-    a: "No. It runs in your browser on phone and desktop. If you want it on your home screen, it's installable as a web app — and it updates itself.",
+    a: "No. MealTrack runs in your browser on phone and desktop. You can install it to your home screen as a PWA, and it updates itself. You can also log meals offline; changes sync when you reconnect.",
   },
 ] as const satisfies readonly FaqItem[];
 
 export const LANDING_FAQS_BN = [
   {
     q: "MealTrack কি ফ্রি?",
-    a: "হ্যাঁ। যে কেউ ফ্রিতে সাইন আপ করে মেস তৈরি করতে পারে — কোনো কার্ড বা ট্রায়াল কাউন্টডাউন নেই। মেসে যোগ দেওয়াও ফ্রি; আপনার ম্যানেজারের ইনভাইট লিংক-ই যথেষ্ট।",
+    a: "হ্যাঁ। মেস তৈরি করা আর মেসে যোগ দেওয়া — দুটোই ফ্রি। কোনো কার্ড লাগে না, ট্রায়ালের সময়সীমাও নেই।",
   },
   {
-    q: "কিভাবে বাড়ির সবাইকে ইনভাইট করবো?",
-    a: "ম্যানেজার অ্যাপ থেকেই ইনভাইট লিংক তৈরি করে শেয়ার করবেন — চ্যাট, SMS, যা সুবিধা। যে কেউ লিংকটি খুলে সাইন আপ করে মেসে যোগ দিতে পারে।",
+    q: "কিভাবে বাসার সবাইকে ইনভাইট করব?",
+    a: "ম্যানেজার অ্যাপ থেকেই একটা ইনভাইট লিংক তৈরি করে চ্যাট বা SMS-এ পাঠান। লিংকটি খুলে যে কেউ অ্যাকাউন্ট খুলে সেই মেসে যোগ দিতে পারেন।",
   },
   {
-    q: "MealTrack খরচ কিভাবে ভাগ করে?",
-    a: "খাবারের খরচ ভাগা হয় কত খাবার খাওয়া হয়েছে তার ওপর (খাবারের হার = খাবারের খরচ ÷ মোট খাবার)। ইউটিলিটি ও অন্যান্য ফিক্সড খরচ সমান ভাগে, মেসে সদস্য থাকার সময়ের অনুপাতে ভাগ হয়।",
+    q: "MealTrack খরচ কীভাবে ভাগ করে?",
+    a: "খাবারের খরচ ভাগ হয় আসলে কত খাবার খাওয়া হয়েছে তার ওপর: খাবারের হার = খাবারের খরচ ÷ মোট খাবার। ভাড়া, গ্যাস, ইন্টারনেটের মতো ফিক্সড খরচ মেসের পছন্দ অনুযায়ী সমান ভাগে অথবা প্রত্যেকে মেসে যত দিন ছিলেন সেই অনুপাতে ভাগ হয়।",
   },
   {
-    q: "মাস শেষ হলে কি হয়?",
-    a: "ম্যানেজার সাইকেল বন্ধ করেন। MealTrack সবার ব্যালেন্স হিসাব করে — কারা কত দেবে, কারা ফেরত পাবে — পূর্ণ টাকার নির্ভুলতায়, আর সাইকেলটি History-তে পড়ে-শুধু আর্কাইভে যায়।",
+    q: "সাইকেল শেষ হলে কী হয়?",
+    a: "ম্যানেজার সাইকেল বন্ধ করেন। MealTrack সবার ব্যালেন্স হিসাব করে — কে দেবেন আর কে ফেরত পাবেন — পূর্ণ টাকায়, তারপর সাইকেলটি হিস্ট্রিতে রিড-অনলি আর্কাইভে রাখে।",
   },
   {
     q: "আমার মেসের তথ্য কে দেখতে পাবে?",
-    a: "শুধু আপনার মেসের সদস্যরাই। সংখ্যা কখনোই সবার জন্য নয়। ম্যানেজার চাইলে শেয়ার্ড (“Meal Code”) ভিউ চালু করতে পারেন — সেটি রিড-অনলি, আর আপনার ম্যানেজারের নিয়ন্ত্রণে থাকবে।",
+    a: "শুধু আপনার মেসের সদস্যরাই। ডিফল্টভাবে কিছুই পাবলিক নয়। ম্যানেজার চাইলে ব্যালেন্স শেয়ার করার জন্য রিড-অনলি Meal Code ভিউ চালু করতে পারেন, আবার যেকোনো সময় বন্ধ করতে পারেন।",
   },
   {
-    q: "ইনস্টল করতে হবে কি?",
-    a: "না। ফোনে ও ডেস্কটপে ব্রাউজারেই চলে। হোম স্ক্রিনে নিতে চাইলে এটি ইনস্টলযোগ্য ওয়েব অ্যাপ (PWA) — নিজে থেকেই আপডেট হয়।",
+    q: "কিছু ইনস্টল করতে হবে?",
+    a: "না। ফোনে ও ডেস্কটপে ব্রাউজারেই চলে। চাইলে হোম স্ক্রিনে PWA হিসেবে ইনস্টল করতে পারেন — নিজে থেকেই আপডেট হয়। অফলাইনেও খাবার লগ করা যায়; সংযোগ ফিরলে পরিবর্তনগুলো সিঙ্ক হয়।",
   },
 ] as const satisfies readonly FaqItem[];
 

@@ -3,133 +3,266 @@ import { LANDING_FAQS, faqDictionaryEntries } from "@shared/landing-content";
 const en = {
   // Nav
   "nav.skipToContent": "Skip to content",
+  "nav.homeAria": "MealTrack home",
   "nav.features": "Features",
   "nav.howItWorks": "How it works",
+  "nav.cycle": "One cycle",
   "nav.faq": "FAQ",
   "nav.signIn": "Sign in",
-  "nav.createMess": "Get started",
+  "nav.createMess": "Create a mess",
+  "nav.createMessShort": "Get started",
   "nav.productAria": "Product",
   "nav.accountAria": "Account",
-  "nav.switchLang": "বাংলায় দেখুন",
+  "nav.sectionsAria": "Page sections",
+  "nav.switchLang": "Change language",
+  "nav.switchDark": "Switch to dark mode",
+  "nav.switchLight": "Switch to light mode",
+  "nav.theme": "Switch theme",
 
   // Hero
-  "hero.eyebrowFree": "Free for every mess",
-  "hero.titleA": "Every meal counted.",
-  "hero.titleB": "Every taka settled.",
+  "hero.eyebrow": "For messes, hostels and shared flats",
+  "hero.titleA": "Meal tracking and mess management,",
+  "hero.titleB": "settled to the taka.",
   "hero.lede":
-    "MealTrack is the shared ledger for messes and shared households — log meals and bazar costs, track deposits, and close the month with every balance already computed.",
-  "hero.createMessFree": "Create your mess — it's free",
-  "hero.signIn": "Sign in",
-  "hero.trustFree": "Free to create · No credit card · Private to your mess",
-  "hero.inviteHint":
-    "Joining a mess? Your manager sends an invite link — open it and you're in.",
-  "hero.replaces": "Replaces paper registers, calculator apps and end-of-month math.",
-  "hero.illPreview": "Illustrative preview",
-  "hero.frameTitle": "MealTrack — current cycle",
-  "hero.altPhoto":
-    "Overhead shot of a shared Bangladeshi meal spread on a wooden table — rice, dals, curries, chickpeas, flatbreads",
+    "Track daily meals, deposits, bazar costs and the meal rate in one shared ledger. Close the month with every balance already worked out.",
+  "hero.primary": "Create a mess — free",
+  "hero.secondary": "See how it works",
+  "hero.trust": "Free to start · No card · Works offline",
+  "hero.sampleMess": "Rahman Villa",
+  "hero.sampleCycle": "December 2026",
+  "hero.cycleLabel": "Cycle 12",
+  "hero.status": "Open cycle",
+  "hero.mealRate": "Meal rate",
+  "hero.totalMeals": "Total meals",
+  "hero.deposits": "Deposits",
+  "hero.fundShort": "Fund short",
+  "hero.week": "This week",
+  "hero.weekHint": "Meals logged",
+  "hero.member1": "Rahim",
+  "hero.member2": "Karim",
+  "hero.member3": "Nabil",
+  "hero.member4": "Sajid",
+  "hero.getsBack": "Gets back",
+  "hero.paysIn": "Pays in",
+  "hero.sampleNote": "Sample cycle · illustrative figures",
+  "hero.chipUpdate": "Updates as you log",
+  "hero.chipHalf": "Half meals count",
 
   // Capability strip
+  "strip.aria": "What MealTrack supports",
   "strip.offline": "Works offline",
+  "strip.offlineBody": "Log meals on a weak connection; changes sync when you return.",
   "strip.push": "Push reminders",
-  "strip.reports": "Shareable reports",
-  "strip.rls": "Row-level security",
-  "strip.halfMeal": "½-meal precision",
+  "strip.pushBody": "A gentle nudge when meals or deposits still need logging.",
+  "strip.share": "Read-only share links",
+  "strip.shareBody": "Share balances without giving edit access.",
+  "strip.roles": "Role-based access",
+  "strip.rolesBody": "Managers run the cycle. Members see their own numbers.",
+  "strip.half": "Half-meal support",
+  "strip.halfBody": "Count a half meal when someone misses one sitting.",
 
-  // Command center
-  "showcase.kicker": "The command center",
-  "showcase.title": "Know the balance before the month ends.",
-  "showcase.body":
-    "One live picture for the manager — deposits in, costs out, meal rate per mouth, remaining cash, and exactly who owes what when the cycle closes. Fixed costs are shared equally (time-prorated); meal costs follow the meals actually eaten.",
-  "showcase.b1": "Meal rate updates as you log — no spreadsheet formulas, ever.",
-  "showcase.b2": "Deposits tracked per member against meals and fixed costs.",
-  "showcase.b3": "Settlements rounded to whole taka — totals always add up exactly.",
+  // Product showcase
+  "show.kicker": "Inside the app",
+  "show.title": "Every moving part of the cycle, in one place.",
+  "show.body":
+    "Meals, deposits, bazar costs and utilities feed the same ledger. You always know what the month looks like.",
+  "show.mealTitle": "Daily meals, without the daily nag.",
+  "show.mealBody":
+    "Tap through a week of breakfast, lunch and dinner. Half meals count. The ledger updates as you go.",
+  "show.weekLabel": "This week",
+  "show.weekMembers": "4 members",
+  "show.breakfast": "Breakfast",
+  "show.lunch": "Lunch",
+  "show.dinner": "Dinner",
+  "show.halfLegend": "Half meals are counted, not rounded away.",
+  "show.depositsTitle": "Deposits that settle themselves.",
+  "show.depositsBody":
+    "Record a top-up once. Every member's running balance recalculates immediately.",
+  "show.today": "Today",
+  "show.yesterday": "Yesterday",
+  "show.earlier": "10 Dec",
+  "show.runningBalance": "Running balance",
+  "show.bazarTitle": "Bazar costs, split fairly.",
+  "show.bazarBody":
+    "Log a grocery run or a utility bill. Meal costs follow the meals; fixed costs are prorated by days.",
+  "show.bazarPhotoAlt":
+    "A shared Bangladeshi meal of rice, dal, curries and flatbread on a wooden table.",
+  "show.bazarChip": "Friday bazar · ৳3,850",
+  "show.rateTitle": "A meal rate you can explain in one line.",
+  "show.rateBody":
+    "Meal expenses ÷ total meals. No hidden formulas, no spreadsheet archaeology.",
+  "show.perMeal": "per meal",
+  "show.mealCosts": "Meal costs",
+  "show.totalMeals": "Total meals",
+  "show.mealRateLabel": "Meal rate",
+  "show.costMix": "Cost mix",
+  "show.utilities": "Utilities",
+  "show.settleTitle": "Month-end settlement, ready to share.",
+  "show.settleBody":
+    "Close the cycle and see who pays in and who gets a refund — down to the taka.",
+  "show.member": "Member",
+  "show.balance": "Balance",
+  "show.reportsTitle": "Reports, exports and read-only links.",
+  "show.reportsBody":
+    "Share a statement as PDF, Excel, PNG or CSV. Give guests a read-only view when they need it.",
+  "show.linkValue": "mealtrack.live/shared/8K2M4P",
+  "show.readOnly": "Read-only",
+  "show.noEdit": "No edit access",
+  "show.historyTitle": "Archived cycles",
+  "show.historyCycle1": "Cycle 11",
+  "show.historyCycle2": "Cycle 10",
+  "show.historyClosed": "Closed",
 
   // How it works
   "how.kicker": "How it works",
-  "how.title": "Three steps to a settled month.",
+  "how.title": "From first meal to settled month.",
+  "how.body": "Set up once. Then log what happens.",
   "how.step1Title": "Create your mess",
   "how.step1Body":
-    "Sign up free, name your mess, and add the people you live with. You become the manager.",
-  "how.step2Title": "Log as you live",
+    "Sign up free, name the mess, and set the cycle. You become the manager.",
+  "how.step2Title": "Invite your members",
   "how.step2Body":
-    "Mark meals, grocery runs and shared bills in seconds. Every change updates the shared ledger instantly.",
-  "how.step3Title": "Settle, don't argue",
+    "Send one invite link in chat or by SMS. They open it, sign up, and join the mess.",
+  "how.step3Title": "Log meals and costs",
   "how.step3Body":
-    "Close the cycle and MealTrack computes each member's balance — deposited vs. consumed, to the whole taka.",
-  "how.stepBadge": "Step",
-  "how.invitePrefix": "Joining instead?",
-  "how.inviteRest":
-    "Open the invite link your manager sent you — you'll be a member of their mess in about a minute.",
-
-  // Features
-  "features.kicker": "What you get",
-  "features.title": "Built for the whole cycle — not just the math.",
-  "features.subtitle":
-    "From the first meal of the month to the final settlement, everything a mess runs on lives in one place.",
-  "features.mealTitle": "Meal logging that sticks",
-  "features.mealBody":
-    "Breakfast, lunch, dinner — per member, per day. Meal rate recalculates live from real meals, not estimates.",
-  "features.depositsTitle": "Deposits without the chase",
-  "features.depositsBody":
-    "Record who topped up, when and how much. Balances update instantly — nothing is settled from memory.",
-  "features.bazarTitle": "Bazar & bills, shared fairly",
-  "features.bazarBody":
-    "Grocery runs split by meal consumption; utility costs — rent share, gas, Wi-Fi, electricity — split equally, time-prorated.",
-  "features.settleTitle": "Settlements in one tap",
-  "features.settleBody":
-    "Close the cycle and get exact per-member balances — negative means pays in, positive means gets back.",
-  "features.rolesTitle": "Manager & member views",
-  "features.rolesBody":
-    "Managers run cycles, deposits and reports. Members mark their own meals and see exactly where they stand.",
-  "features.reportsTitle": "Reports & history",
-  "features.reportsBody":
-    "Every closed cycle archived read-only — totals, meal rate, per-member breakdown. Export a PDF report when you need proof.",
+    "Members mark their own meals. The manager records deposits, bazar runs and bills. The ledger stays current.",
+  "how.footnote": "Members join free. The manager's account is free too.",
+  "how.membersLabel": "4 members",
+  "how.inviteBadge": "Invite",
+  "how.inviteLinkLabel": "Invite link",
+  "how.inviteLinkValue": "mealtrack.live/invite/rahim-villa",
+  "how.readOnly": "Read-only",
+  "how.joined": "3 joined",
+  "how.inviteNote":
+    "Anyone with the link can create an account and join. Members join free.",
+  "how.sampleNote": "Illustrative invite",
 
   // Roles
   "roles.kicker": "Who it's for",
-  "roles.title": "One mess, two seats.",
+  "roles.title": "Two views. One set of numbers.",
+  "roles.body":
+    "The manager keeps the ledger clean. The member sees exactly where their money went.",
   "roles.managerEyebrow": "For the manager",
-  "roles.managerTitle": "Run the mess. Not the drama.",
-  "roles.m1": "Create the mess, set the cycle, invite members",
-  "roles.m2": "Approve deposits and track the shared fund",
-  "roles.m3": "Close cycles and publish read-only reports",
-  "roles.m4": "Full visibility — meals, costs, balances, settlement",
-  "roles.managerCta": "Create your mess — it's free",
+  "roles.managerTitle": "Run the month without chasing the math.",
+  "roles.managerBody":
+    "Open the cycle, keep the ledger tidy, and close with a settlement you can defend.",
+  "roles.m1": "Track meals, deposits, bazar costs and utilities in one ledger.",
+  "roles.m2": "See every member's balance before you close the cycle.",
+  "roles.m3": "Export a PDF or Excel statement for the house meeting.",
+  "roles.m4": "Control the read-only share link.",
+  "roles.managerVisualLabel": "Cycle control",
+  "roles.managerVisualValue": "Day 18 of 30",
+  "roles.managerVisualSub": "4 members · 300 meals logged",
+  "roles.managerCta": "Create a mess — free",
   "roles.memberEyebrow": "For the member",
-  "roles.memberTitle": "Eat. Log. See your balance. Done.",
-  "roles.p1": "Join in a minute with your manager's invite link",
-  "roles.p2": "Mark your own meals — breakfast, lunch, dinner",
-  "roles.p3":
-    "See your balance, meal rate and what you'll get back (or pay in) at cycle close",
-  "roles.p4": "Same numbers the manager sees — no parallel ledgers, no doubt",
-  "roles.memberCta": "Have an invite? Sign in",
+  "roles.memberTitle": "See your numbers without asking.",
+  "roles.memberBody":
+    "No more chasing the manager for a total. Your meals, deposits and balance are always visible.",
+  "roles.p1": "Join with the manager's invite link.",
+  "roles.p2": "Mark your own meals, including half meals.",
+  "roles.p3": "See your deposit, meal cost and utility share.",
+  "roles.p4": "Know what you'll pay in or get back before the cycle closes.",
+  "roles.memberVisualLabel": "Your balance",
+  "roles.memberVisualSub": "Refund at cycle close",
+  "roles.memberVisualMeta": "Your deposit",
+  "roles.memberVisualNote": "Sample member · illustrative",
+  "roles.memberCta": "Sign in to your mess",
+
+  // One cycle, end to end
+  "cycle.kicker": "One cycle, end to end",
+  "cycle.title": "The math is the product.",
+  "cycle.body":
+    "A real mess cycle, shown step by step. Every figure follows the same rules MealTrack uses when you close the month.",
+  "cycle.step1Title": "Open the cycle",
+  "cycle.step1Body":
+    "Set the start date, members and utility split. The ledger begins empty and shared.",
+  "cycle.step2Title": "Log meals and costs",
+  "cycle.step2Body":
+    "Members mark meals. Bazar runs and utility bills go in as they happen.",
+  "cycle.step3Title": "Close the cycle",
+  "cycle.step3Body":
+    "MealTrack calculates the meal rate and each member's share. Nothing is rounded until the end.",
+  "cycle.step4Title": "Settle balances",
+  "cycle.step4Body":
+    "See who pays in and who gets a refund. Lock the cycle into read-only History.",
+  "cycle.mathNote":
+    "Meal costs follow meals eaten. Fixed costs are split equally or prorated by days in the mess, according to the mess setting.",
+  "cycle.sheetTitle": "Rahman Villa · November 2026",
+  "cycle.sheetSub": "4 members · 30 days · cycle closed",
+  "cycle.closed": "Closed",
+  "cycle.mealExpenses": "Meal expenses",
+  "cycle.totalMeals": "Total meals",
+  "cycle.mealRate": "Meal rate",
+  "cycle.formulaMeal": "৳18,900 meal costs ÷ 300 meals = ৳63.00 per meal",
+  "cycle.formulaUtility":
+    "Utilities: ৳13,500 ÷ 4 members = ৳3,375 each (prorated if needed)",
+  "cycle.member": "Member",
+  "cycle.meals": "Meals",
+  "cycle.cost": "Cost",
+  "cycle.deposit": "Deposit",
+  "cycle.balance": "Balance",
+  "cycle.getsBack": "Gets back",
+  "cycle.paysIn": "Pays in",
+  "cycle.mealsLower": "meals",
+  "cycle.costLower": "cost",
+  "cycle.depositLower": "deposit",
+  "cycle.fundShortLabel": "Fund shortfall",
+  "cycle.fundShortValue": "৳900 to collect",
+  "cycle.sampleNote": "Sample cycle · illustrative figures",
+
+  // Trust and privacy
+  "trust.kicker": "Privacy and resilience",
+  "trust.title": "Private by default. Yours to export.",
+  "trust.body":
+    "MealTrack is a shared ledger, not a public scoreboard. Access follows roles, and sharing is something the manager chooses.",
+  "trust.footnote":
+    "Role-based access and read-only share links. Your mess data is not published.",
+  "trust.membersTitle": "Members only",
+  "trust.membersBody": "Your mess data is visible to its members, not the public.",
+  "trust.shareTitle": "Read-only sharing",
+  "trust.shareBody":
+    "The manager can enable a Meal Code view for balances, and turn it off at any time.",
+  "trust.exportTitle": "Export when you need it",
+  "trust.exportBody":
+    "Download statements as PDF, Excel, PNG or CSV. Your history stays yours.",
+  "trust.offlineTitle": "Works on weak connections",
+  "trust.offlineBody":
+    "Log meals offline; queued changes sync when the connection returns.",
 
   // FAQ — Q&A comes from the shared source so it matches the JSON-LD exactly
   "faq.kicker": "FAQ",
-  "faq.title": "Fair questions, straight answers.",
+  "faq.title": "Straight answers.",
+  "faq.body": "The details that matter before you move your mess off paper.",
+  "faq.note":
+    "Still unsure? Sign in and ask your manager, or try a free mess of your own.",
   ...faqDictionaryEntries(LANDING_FAQS),
 
   // Final CTA
-  "cta.title": "Close your next cycle without the drama.",
+  "cta.kicker": "Start here",
+  "cta.title": "Close your next cycle without the group-chat math.",
   "cta.sub":
-    "Create your mess in two minutes — free to start, private to your household, settled down to the last taka.",
-  "cta.button": "Create your mess — it's free",
+    "Create your mess in a few minutes. It is free to start, private to your household, and settled to the taka.",
+  "cta.button": "Create a mess — free",
   "cta.signIn": "Sign in",
-  "cta.micro": "Free to create · No credit card · Invite your housemates after setup",
+  "cta.micro": "Free to start · No card · Members join free",
 
   // Footer
   "footer.brandLine":
-    "The shared meal, deposit and settlement tracker for messes and shared households.",
+    "The shared meal, deposit and settlement ledger for messes and shared households in Bangladesh.",
+  "footer.reassurance": "Works offline · Free to start · Priced in BDT",
   "footer.product": "Product",
   "footer.account": "Account",
   "footer.features": "Features",
+  "footer.oneCycle": "One cycle",
   "footer.howItWorks": "How it works",
   "footer.faq": "FAQ",
-  "footer.commandCenter": "The command center",
-  "footer.createMess": "Create your mess",
+  "footer.createMess": "Create a mess",
   "footer.signIn": "Sign in",
-  "footer.joinInvite": "Join with an invite",
+  "footer.language": "Language",
+  "footer.english": "English",
+  "footer.bengali": "বাংলা",
+  "footer.rights": "All rights reserved.",
+  "footer.madeFor": "Made for shared kitchens in Bangladesh.",
 
   // Auth — left column
   "auth.trustedBy": "Trusted by hostels, messes & flatmates",
