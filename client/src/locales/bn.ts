@@ -264,23 +264,12 @@ const bn = {
   "footer.rights": "সর্বস্বত্ব সংরক্ষিত।",
   "footer.madeFor": "বাংলাদেশের শেয়ার্ড রান্নাঘরের জন্য তৈরি।",
 
-  // Auth — left column
-  "auth.trustedBy": "হোস্টেল, মেস ও সহবাসীদের ভরসা",
-  "auth.headlineA": "Meal management,",
-  "auth.headlineB": "সহজ করে।",
-  "auth.lede":
-    "খাবার লগ করুন, খরচ ভাগ করুন, ব্যালেন্স মিটমাট করুন — আপনার মেসের জন্য একটাই সুরক্ষিত শেয়ারড ওয়ার্কস্পেস।",
-  "auth.card1Title": "প্রতিদিনের খাবার ট্র্যাকিং",
-  "auth.card1Desc":
-    "নাস্তা, দুপুরের খাবার, রাতের খাবার — প্রতি মেম্বারের জন্য লগ করুন। নিজের খাবারের হার স্বয়ংক্রিয় হিসাব হয়।",
-  "auth.card2Title": "ট্রান্সপারেন্ট শেয়ার্ড লেজার",
-  "auth.card2Desc":
-    "জমা, বাজার ও ইউটিলিটি বিলের লাইভ ট্র্যাক — সবাই একই সংখ্যা দেখেন।",
-  "auth.card3Title": "ঝটপট সেটেলমেন্ট",
-  "auth.card3Desc":
-    "সাইকেল বন্ধ করুন, সাথে সাথে দেখুন কে কত দেবেন। চূড়ান্ত সাইকেলগুলো হিস্ট্রিতে আর্কাইভ থাকে।",
-  "auth.compactLede":
-    "খাবার লগ করুন, খরচ ভাগ করুন, ব্যালেন্স মিটমাট করুন — সব এক জায়গায়।",
+  // Auth — brand panel
+  "auth.signInEyebrow": "আপনার শেয়ার্ড রান্নাঘর, এক ছন্দে",
+  "auth.signInHeading": "আপনার মেসের হিসাব যেখানে ছিল, সেখান থেকেই শুরু করুন।",
+  "auth.signInDescription": "খাবার, ব্যালেন্স আর আপনার মেসের সবকিছু এক জায়গায় গুছিয়ে রাখতে লগইন করুন।",
+  "auth.signInSecureNote": "নিরাপদ লগইনের মাধ্যমে আপনার মেসের ওয়ার্কস্পেস সুরক্ষিত থাকে।",
+  "auth.inviteNote": "আপনাকে আমন্ত্রণ জানানো হয়েছে। আপনার মেসে যোগ দিতে লগইন করুন বা নতুন অ্যাকাউন্ট খুলুন।",
 
   // Auth — card chrome
   "auth.titleLogin": "আবার স্বাগতম",
@@ -289,11 +278,13 @@ const bn = {
   "auth.titleReset": "নতুন পাসওয়ার্ড দিন",
   "auth.modeSignIn": "লগইন",
   "auth.modeCreate": "অ্যাকাউন্ট তৈরি",
+  "auth.modeSwitchLabel": "লগইন বা নতুন অ্যাকাউন্ট",
   "auth.backToSignIn": "লগইনে ফিরে যান",
   "auth.google": "Google দিয়ে লগইন করুন",
   "auth.googleRedirecting": "রিডাইরেক্ট হচ্ছে…",
   "auth.orUseEmail": "অথবা ইমেইল দিয়ে",
   "auth.emailLabel": "ইমেইল",
+  "auth.emailPlaceholder": "you@example.com",
   "auth.nameLabel": "নাম",
   "auth.namePlaceholder": "আপনার পুরো নাম দিন",
   "auth.passwordLabel": "পাসওয়ার্ড",
@@ -305,6 +296,8 @@ const bn = {
   "auth.forgotPassword": "পাসওয়ার্ড ভুলে গেছেন?",
   "auth.hidePassword": "পাসওয়ার্ড লুকান",
   "auth.showPassword": "পাসওয়ার্ড দেখুন",
+  "auth.hideConfirmPassword": "নিশ্চিত পাসওয়ার্ড লুকান",
+  "auth.showConfirmPassword": "নিশ্চিত পাসওয়ার্ড দেখুন",
 
   // Auth — hints
   "auth.hintLogin": "ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।",

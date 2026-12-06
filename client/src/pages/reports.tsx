@@ -602,7 +602,7 @@ export default function ReportsPage() {
     const file = new File([blob], name, { type });
     const shareApi = (navigator as unknown as { share?: Navigator['share']; canShare?: Navigator['canShare'] }).share;
     const canShareApi = (navigator as unknown as { canShare?: Navigator['canShare'] }).canShare;
-    let canShareFile = false;
+    let canShareFile: boolean;
     try {
       canShareFile = Boolean(shareApi && (!canShareApi || canShareApi.call(navigator, { files: [file] })));
     } catch {

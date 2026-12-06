@@ -43,15 +43,18 @@ export function useReveal() {
 export function BrandLockup({
   compact = false,
   hideWordmarkOnTiny = false,
+  href = "#top",
 }: {
   compact?: boolean;
   hideWordmarkOnTiny?: boolean;
+  /** Override the destination when the lockup appears outside the landing page. */
+  href?: string;
 }) {
   const { t } = useI18n();
 
   return (
     <a
-      href="#top"
+      href={href}
       aria-label={t("nav.homeAria")}
       className="group inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg"
     >

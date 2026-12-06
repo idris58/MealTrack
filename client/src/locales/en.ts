@@ -264,23 +264,12 @@ const en = {
   "footer.rights": "All rights reserved.",
   "footer.madeFor": "Made for shared kitchens in Bangladesh.",
 
-  // Auth — left column
-  "auth.trustedBy": "Trusted by hostels, messes & flatmates",
-  "auth.headlineA": "Meal management,",
-  "auth.headlineB": "made simple.",
-  "auth.lede":
-    "Track meals, split expenses, and settle balances — all in one secure shared workspace built for your mess.",
-  "auth.card1Title": "Daily Meal Tracking",
-  "auth.card1Desc":
-    "Log breakfast, lunch & dinner per member. Auto-calculates your individual meal rate.",
-  "auth.card2Title": "Transparent Shared Ledger",
-  "auth.card2Desc":
-    "Track deposits, grocery and utility bills in real time — everyone sees the same numbers.",
-  "auth.card3Title": "Zero-Friction Settlement",
-  "auth.card3Desc":
-    "Close a cycle and instantly see who owes what. Archive finalized cycles in History.",
-  "auth.compactLede":
-    "Track meals, split expenses, and settle balances — all in one shared workspace.",
+  // Auth — brand panel
+  "auth.signInEyebrow": "Your shared kitchen, in sync",
+  "auth.signInHeading": "Pick up where your household left off.",
+  "auth.signInDescription": "Sign in to keep meals, balances, and your household in one clear place.",
+  "auth.signInSecureNote": "Your household workspace is protected by secure sign-in.",
+  "auth.inviteNote": "You've been invited. Sign in or create an account to join your mess.",
 
   // Auth — card chrome
   "auth.titleLogin": "Welcome back",
@@ -289,11 +278,13 @@ const en = {
   "auth.titleReset": "Choose a new password",
   "auth.modeSignIn": "Sign in",
   "auth.modeCreate": "Create account",
+  "auth.modeSwitchLabel": "Sign in or create an account",
   "auth.backToSignIn": "Back to sign in",
   "auth.google": "Continue with Google",
   "auth.googleRedirecting": "Redirecting…",
   "auth.orUseEmail": "or use email",
   "auth.emailLabel": "Email",
+  "auth.emailPlaceholder": "you@example.com",
   "auth.nameLabel": "Name",
   "auth.namePlaceholder": "Enter your full name",
   "auth.passwordLabel": "Password",
@@ -305,6 +296,8 @@ const en = {
   "auth.forgotPassword": "Forgot password?",
   "auth.hidePassword": "Hide password",
   "auth.showPassword": "Show password",
+  "auth.hideConfirmPassword": "Hide confirm password",
+  "auth.showConfirmPassword": "Show confirm password",
 
   // Auth — hints
   "auth.hintLogin": "Sign in with your email and password.",

@@ -1,36 +1,40 @@
-import { useEffect, useMemo, useState } from "react";
-import { useI18n } from "@/lib/i18n";
-import { LocaleToggle } from "@/components/locale-toggle";
-import {
-  AlertCircle,
-  ArrowLeft,
-  CheckCircle2,
-  ChefHat,
-  Eye,
-  EyeOff,
-  LoaderCircle,
-  Lock,
-  Mail,
-  TrendingDown,
-  User,
-  Utensils,
-  Wallet,
-} from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
+import { ArrowLeft, LoaderCircle, Mail, MailPlus, User } from "lucide-react";
 
+import { AuthBrandPanel } from "@/components/auth/auth-brand-panel";
+import { AuthFeedback } from "@/components/auth/auth-feedback";
+import {
+  AuthInput,
+  authFieldIconClass,
+  authFieldInvalidClass,
+} from "@/components/auth/auth-input";
+import { PasswordField } from "@/components/auth/password-field";
+import {
+  BrandLockup,
+  InteractiveLocaleSwitch,
+  InteractiveThemeToggle,
+} from "@/components/landing/primitives";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/lib/auth-context";
+import { useI18n } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
-import { PasswordStrengthIndicator } from "@/components/password-strength-indicator";
 
 type AuthMode = "login" | "signup" | "forgot-password" | "reset-password";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const authOutlineButtonClass =
+  "min-h-11 w-full gap-2.5 rounded-xl [border-color:hsl(var(--landing-line-strong))] bg-[hsl(var(--landing-card-soft))] text-[15px] font-semibold text-[hsl(var(--landing-ink))] hover:bg-[hsl(var(--landing-card))] hover:text-[hsl(var(--landing-ink))] focus-visible:ring-2 focus-visible:ring-[hsl(var(--landing-emerald))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--landing-card))]";
+
+const authPrimaryButtonClass =
+  "min-h-11 w-full gap-2 rounded-xl text-[15px] font-semibold shadow-[0_1px_0_hsl(0_0%_100%/0.35)_inset,0_12px_26px_-16px_hsl(var(--landing-emerald)/0.8)] focus-visible:ring-2 focus-visible:ring-[hsl(var(--landing-emerald))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--landing-card))]";
+
+const authInlineActionClass =
+  "inline-flex min-h-11 items-center rounded-md px-1 text-xs font-semibold text-[hsl(var(--landing-emerald-ink))] underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--landing-emerald))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--landing-card))]";
 
 function getAuthRedirectUrl() {
   return `${window.location.origin}/app/auth`;
@@ -38,7 +42,7 @@ function getAuthRedirectUrl() {
 
 function mapAuthError(error: unknown, mode: AuthMode, t: (key: string) => string) {
   if (typeof error === "object" && error !== null) {
-    const authErr = error as any;
+    const authErr = error as { code?: string; message?: string; status?: number };
     const code = String(authErr.code ?? "").toLowerCase();
     const message = String(authErr.message ?? "").toLowerCase();
     if (code === "invalid_credentials" || code === "email_not_confirmed") {
@@ -97,8 +101,6 @@ function mapAuthError(error: unknown, mode: AuthMode, t: (key: string) => string
   return t("auth.errGeneric");
 }
 
-// ── Google logo SVG ───────────────────────────────────────────────────────────
-
 function GoogleLogo({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -107,34 +109,6 @@ function GoogleLogo({ className }: { className?: string }) {
       <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
       <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
     </svg>
-  );
-}
-
-// ── Feature highlight card ────────────────────────────────────────────────────
-
-function FeatureCard({
-  icon: Icon,
-  iconClass,
-  iconBgClass,
-  title,
-  description,
-}: {
-  icon: React.ElementType;
-  iconClass: string;
-  iconBgClass: string;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="flex items-start gap-3.5 rounded-2xl border border-border/70 bg-card/75 p-4 shadow-sm backdrop-blur-sm transition-all hover:border-primary/30 hover:shadow-md dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/[0.08]">
-      <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", iconBgClass)}>
-        <Icon className={cn("h-4 w-4", iconClass)} />
-      </div>
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-foreground">{title}</p>
-        <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{description}</p>
-      </div>
-    </div>
   );
 }
 
@@ -173,7 +147,7 @@ export default function AuthPage() {
       setError(null);
       setMessage(t("auth.recoveryMessage"));
     }
-  }, [isRecoveryLink]);
+  }, [isRecoveryLink, t]);
 
   useEffect(() => {
     if (!isRecoveryLink && requestedMode === "signup") setMode("signup");
@@ -206,7 +180,7 @@ export default function AuthPage() {
     return null;
   };
 
-  const handleEmailAuth = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleEmailAuth = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (submitting) return;
     setSubmitting(true);
@@ -262,7 +236,6 @@ export default function AuthPage() {
         setMessage(t("auth.msgSignedIn"));
       }
     } catch (caughtError) {
-      if (mode === "forgot-password") console.error("Password reset email error:", caughtError);
       const authError = caughtError as { code?: string; message?: string };
       if (mode === "login" && (authError.code === "email_not_confirmed" || authError.message?.toLowerCase().includes("email not confirmed"))) {
         setCanResendConfirmation(true);
@@ -307,11 +280,22 @@ export default function AuthPage() {
     setTimeout(() => setGoogleLoading(false), 10_000);
   };
 
+  const emailInvalid = error === t("auth.vEmailInvalid") || (mode === "login" && error === t("auth.errInvalidCredentials"));
+  const nameInvalid = error === t("auth.vNameMissing");
+  const passwordInvalid = error === t("auth.vPasswordShort") || error === t("auth.vPasswordsMismatch") || (mode === "login" && error === t("auth.errInvalidCredentials"));
+  const confirmPasswordInvalid = error === t("auth.vPasswordsMismatch");
+
   const title =
     mode === "login" ? t("auth.titleLogin")
       : mode === "signup" ? t("auth.titleSignup")
         : mode === "forgot-password" ? t("auth.titleForgot")
           : t("auth.titleReset");
+
+  const hint =
+    mode === "login" ? t("auth.hintLogin")
+      : mode === "signup" ? t("auth.hintSignup")
+        : mode === "forgot-password" ? t("auth.hintForgot")
+          : t("auth.hintReset");
 
   const submitLabel =
     mode === "login" ? t("auth.submitLogin")
@@ -319,357 +303,276 @@ export default function AuthPage() {
         : mode === "forgot-password" ? t("auth.submitForgot")
           : t("auth.submitReset");
 
-  const EyeToggle = ({ show, onToggle }: { show: boolean; onToggle: () => void }) => (
-    <button
-      type="button"
-      className="text-muted-foreground/60 transition-colors hover:text-foreground"
-      onClick={onToggle}
-      aria-label={show ? t("auth.hidePassword") : t("auth.showPassword")}
-    >
-      {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-    </button>
-  );
+  const isLoginOrSignup = mode === "login" || mode === "signup";
+  const describedBy = "auth-feedback";
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background text-foreground selection:bg-primary/20">
-      {/* ── Theme Toggle in top-right corner ── */}
-      <div className="absolute right-4 top-4 z-20 flex items-center gap-2 sm:right-6 sm:top-6">
-        <LocaleToggle />
-        <ThemeToggle />
-      </div>
+    <div className="landing-page flex min-h-dvh flex-col font-sans text-[hsl(var(--landing-slate))] selection:bg-[hsl(var(--landing-emerald)/0.2)]">
+      <a
+        href="#auth-main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[hsl(var(--landing-card))] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[hsl(var(--landing-ink))] focus:shadow-lg"
+      >
+        {t("nav.skipToContent")}
+      </a>
 
-      {/* ── Ambient background glows ── */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -left-40 -top-40 h-[600px] w-[600px] rounded-full bg-primary/10 blur-[130px] dark:bg-primary/[0.13]" />
-        <div className="absolute -bottom-40 -right-20 h-[500px] w-[500px] rounded-full bg-emerald-500/10 blur-[110px] dark:bg-emerald-500/[0.09]" />
-        <div className="absolute bottom-10 left-1/3 h-[300px] w-[400px] rounded-full bg-sky-500/5 blur-[90px] dark:bg-violet-500/[0.07]" />
-        {/* Subtle dot mesh */}
-        <div
-          className="absolute inset-0 opacity-[0.035] dark:opacity-[0.03]"
-          style={{ backgroundImage: "radial-gradient(circle, currentColor 1px, transparent 1px)", backgroundSize: "28px 28px" }}
-        />
-      </div>
-
-      <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col justify-start gap-8 px-4 pb-8 pt-16 sm:justify-center sm:gap-12 sm:py-12 lg:flex-row lg:items-center lg:gap-16 lg:px-8">
-
-        {/* ── Left: Hero section (hidden on mobile, shown on lg+) ── */}
-        <section className="hidden max-w-lg space-y-8 lg:block">
-          {/* Trust badge */}
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1.5 text-xs font-semibold text-primary backdrop-blur-sm">
-            <ChefHat className="h-3.5 w-3.5 text-primary" />
-            {t("auth.trustedBy")}
+      <header className="landing-header sticky top-0 z-40 border-b border-[hsl(var(--landing-line))]">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
+          <BrandLockup href="/" />
+          <div className="flex shrink-0 items-center gap-2">
+            <InteractiveLocaleSwitch />
+            <InteractiveThemeToggle />
           </div>
-
-          {/* Headline */}
-          <div className="space-y-4">
-            <h1 className="font-heading text-4xl font-bold leading-[1.15] tracking-tight text-foreground md:text-5xl">
-              {t("auth.headlineA")}{" "}
-              <span className="bg-gradient-to-r from-primary via-emerald-500 to-teal-500 bg-clip-text text-transparent">
-                {t("auth.headlineB")}
-              </span>
-            </h1>
-            <p className="max-w-md text-base leading-7 text-muted-foreground">
-              {t("auth.lede")}
-            </p>
-          </div>
-
-          {/* Feature highlights */}
-          <div className="space-y-3">
-            <FeatureCard
-              icon={Utensils}
-              iconClass="text-emerald-600 dark:text-emerald-400"
-              iconBgClass="bg-emerald-500/10 dark:bg-emerald-500/15"
-              title={t("auth.card1Title")}
-              description={t("auth.card1Desc")}
-            />
-            <FeatureCard
-              icon={Wallet}
-              iconClass="text-sky-600 dark:text-sky-400"
-              iconBgClass="bg-sky-500/10 dark:bg-sky-500/15"
-              title={t("auth.card2Title")}
-              description={t("auth.card2Desc")}
-            />
-            <FeatureCard
-              icon={TrendingDown}
-              iconClass="text-violet-600 dark:text-violet-400"
-              iconBgClass="bg-violet-500/10 dark:bg-violet-500/15"
-              title={t("auth.card3Title")}
-              description={t("auth.card3Desc")}
-            />
-          </div>
-        </section>
-
-        {/* Compact mobile hero; desktop uses the full feature section. */}
-        <div className="space-y-3 text-center lg:hidden">
-          <div className="flex items-center justify-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/25">
-              <ChefHat className="h-5 w-5" />
-            </div>
-            <span className="font-heading text-xl font-bold text-primary">MealTrack</span>
-          </div>
-          <h1 className="font-heading text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
-            {t("auth.headlineA")}{" "}
-            <span className="bg-gradient-to-r from-primary via-emerald-500 to-teal-500 bg-clip-text text-transparent">
-              {t("auth.headlineB")}
-            </span>
-          </h1>
-          <p className="mx-auto max-w-sm text-sm leading-6 text-muted-foreground">
-            {t("auth.compactLede")}
-          </p>
         </div>
+      </header>
 
-        {/* ── Auth card ── */}
-        <Card className="w-full max-w-md shrink-0 border-border/80 bg-card/85 shadow-xl shadow-primary/5 backdrop-blur-xl transition-shadow hover:shadow-2xl hover:shadow-primary/10 dark:border-white/10 dark:bg-card/50 dark:shadow-black/50">
-          <CardHeader className="space-y-5 pb-2">
-            {/* Brand */}
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/25">
-                <ChefHat className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">MealTrack</p>
-                <CardTitle className="mt-0.5 text-xl font-bold font-heading text-foreground">{title}</CardTitle>
-              </div>
-            </div>
+      <main
+        id="auth-main"
+        tabIndex={-1}
+        className="relative flex flex-1 items-center justify-center px-4 py-8 focus:outline-none sm:px-6 sm:py-12 lg:px-8 lg:py-16"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--landing-emerald)/0.07),transparent_60%)]"
+        />
 
-            {/* Mode switcher */}
-            {mode === "login" || mode === "signup" ? (
-              <div className="grid grid-cols-2 rounded-xl bg-muted/70 p-1 border border-border/40">
-                {(["login", "signup"] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => switchMode(m)}
-                    className={cn(
-                      "rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200",
-                      mode === m
-                        ? "bg-card text-foreground font-semibold shadow-sm"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {m === "login" ? t("auth.modeSignIn") : t("auth.modeCreate")}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 self-start text-sm font-medium text-muted-foreground transition hover:text-foreground"
-                onClick={() => switchMode("login")}
+        <div className="relative grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(24rem,27rem)] lg:gap-16">
+          <AuthBrandPanel />
+
+          <Card className="landing-surface mx-auto w-full max-w-md rounded-[1.5rem] text-[hsl(var(--landing-ink))] lg:mx-0 lg:justify-self-end">
+            <CardHeader className="space-y-4 p-5 pb-0 sm:p-7 sm:pb-0">
+              <h1
+                id="auth-title"
+                className="landing-heading text-balance font-heading text-[1.7rem] font-semibold leading-[1.15] text-[hsl(var(--landing-ink))] sm:text-[1.85rem]"
               >
-                <ArrowLeft className="h-4 w-4" />
-                {t("auth.backToSignIn")}
-              </button>
-            )}
-          </CardHeader>
+                {title}
+              </h1>
 
-          <CardContent className="space-y-5 pt-2">
-
-            {/* Google OAuth — fast path, shown first */}
-            {(mode === "login" || mode === "signup") && (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full gap-3 border-border bg-background/60 hover:bg-muted/60 text-foreground transition-colors"
-                  onClick={handleGoogleAuth}
-                  disabled={googleLoading}
+              {isLoginOrSignup ? (
+                <div
+                  role="group"
+                  aria-label={t("auth.modeSwitchLabel")}
+                  className="grid grid-cols-2 rounded-xl border border-[hsl(var(--landing-line))] bg-[hsl(var(--landing-paper-deep))] p-1"
                 >
-                  {googleLoading ? (
-                    <>
-                      <LoaderCircle className="h-4 w-4 animate-spin" />
-                      {t("auth.googleRedirecting")}
-                    </>
-                  ) : (
-                    <>
-                      <GoogleLogo className="h-4 w-4" />
-                      {t("auth.google")}
-                    </>
-                  )}
-                </Button>
-
-                {/* Divider */}
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t border-border" />
-                  </div>
-                  <div className="relative flex justify-center">
-                    <span className="bg-card px-3 text-xs uppercase tracking-[0.2em] text-muted-foreground">{t("auth.orUseEmail")}</span>
-                  </div>
+                  {(["login", "signup"] as const).map((nextMode) => (
+                    <button
+                      key={nextMode}
+                      type="button"
+                      onClick={() => switchMode(nextMode)}
+                      aria-pressed={mode === nextMode}
+                      className={cn(
+                        "min-h-11 rounded-lg px-2.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--landing-emerald))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--landing-paper-deep))] sm:text-sm",
+                        mode === nextMode
+                          ? "bg-[hsl(var(--landing-card))] text-[hsl(var(--landing-ink))] shadow-sm ring-1 ring-[hsl(var(--landing-line))]"
+                          : "text-[hsl(var(--landing-muted))] hover:text-[hsl(var(--landing-ink))]",
+                      )}
+                    >
+                      {nextMode === "login" ? t("auth.modeSignIn") : t("auth.modeCreate")}
+                    </button>
+                  ))}
                 </div>
-              </>
-            )}
-
-            <form className="space-y-4" onSubmit={handleEmailAuth}>
-
-              {/* Email */}
-              {mode !== "reset-password" && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="auth-email">{t("auth.emailLabel")}</Label>
-                  <div className="relative">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                      <Mail className="h-4 w-4 text-muted-foreground/70" />
-                    </div>
-                    <Input
-                      id="auth-email"
-                      type="email"
-                      placeholder="you@example.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      className="pl-9 bg-background/60"
-                      autoFocus={mode === "login" || mode === "forgot-password"}
-                    />
-                  </div>
-                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => switchMode("login")}
+                  className="-ml-2 inline-flex min-h-11 items-center gap-2 self-start rounded-lg px-2 text-sm font-semibold text-[hsl(var(--landing-muted))] transition-colors hover:bg-[hsl(var(--landing-card-soft))] hover:text-[hsl(var(--landing-ink))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--landing-emerald))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--landing-card))]"
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  {t("auth.backToSignIn")}
+                </button>
               )}
+            </CardHeader>
 
-              {/* Full name (signup only) */}
-              {mode === "signup" && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="auth-full-name">{t("auth.nameLabel")}</Label>
-                  <div className="relative">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                      <User className="h-4 w-4 text-muted-foreground/70" />
-                    </div>
-                    <Input
-                      id="auth-full-name"
-                      type="text"
-                      placeholder={t("auth.namePlaceholder")}
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      required
-                      autoComplete="name"
-                      className="pl-9 bg-background/60"
-                    />
-                  </div>
+            <CardContent className="space-y-5 p-5 pt-5 sm:p-7 sm:pt-6">
+              {inviteToken && isLoginOrSignup ? (
+                <div className="flex items-start gap-2.5 rounded-xl border border-[hsl(var(--landing-emerald)/0.25)] bg-[hsl(var(--landing-emerald-soft))] px-3.5 py-3 text-sm leading-6 text-[hsl(var(--landing-emerald-ink))]">
+                  <MailPlus className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <p>{t("auth.inviteNote")}</p>
                 </div>
-              )}
+              ) : null}
 
-              {/* Password */}
-              {mode !== "forgot-password" && (
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="auth-password">
-                      {mode === "reset-password" ? t("auth.newPasswordLabel") : t("auth.passwordLabel")}
-                    </Label>
-                    {mode === "login" && (
-                      <button
-                        type="button"
-                        className="text-xs font-semibold text-primary transition-colors hover:text-primary/80"
-                        onClick={() => switchMode("forgot-password")}
-                      >
-                        {t("auth.forgotPassword")}
-                      </button>
+              {isLoginOrSignup ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={authOutlineButtonClass}
+                    onClick={handleGoogleAuth}
+                    disabled={googleLoading}
+                    aria-busy={googleLoading}
+                  >
+                    {googleLoading ? (
+                      <>
+                        <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        {t("auth.googleRedirecting")}
+                      </>
+                    ) : (
+                      <>
+                        <GoogleLogo className="h-[18px] w-[18px]" />
+                        {t("auth.google")}
+                      </>
                     )}
+                  </Button>
+
+                  <div className="flex items-center gap-3">
+                    <span aria-hidden="true" className="h-px flex-1 bg-[hsl(var(--landing-line))]" />
+                    <span className="text-xs font-medium text-[hsl(var(--landing-muted))]">
+                      {t("auth.orUseEmail")}
+                    </span>
+                    <span aria-hidden="true" className="h-px flex-1 bg-[hsl(var(--landing-line))]" />
                   </div>
-                  <div className="relative">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                      <Lock className="h-4 w-4 text-muted-foreground/70" />
-                    </div>
-                    <Input
-                      id="auth-password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder={mode === "reset-password" ? t("auth.newPasswordPlaceholder") : t("auth.passwordPlaceholder")}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      minLength={6}
-                      className="pl-9 pr-10 bg-background/60"
-                    />
-                    <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                      <EyeToggle
-                        show={showPassword}
-                        onToggle={() => {
-                          const next = !showPassword;
-                          setShowPassword(next);
-                          if (mode === "signup" || mode === "reset-password") setShowConfirmPassword(next);
-                        }}
+                </>
+              ) : null}
+
+              <form
+                id="auth-form"
+                className="space-y-4"
+                onSubmit={handleEmailAuth}
+                aria-busy={submitting}
+                aria-labelledby="auth-title"
+                aria-describedby={describedBy}
+              >
+                {mode === "signup" ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="auth-full-name" className="text-[hsl(var(--landing-ink))]">
+                      {t("auth.nameLabel")}
+                    </Label>
+                    <div className="relative">
+                      <User className={authFieldIconClass} aria-hidden="true" />
+                      <AuthInput
+                        id="auth-full-name"
+                        type="text"
+                        placeholder={t("auth.namePlaceholder")}
+                        value={fullName}
+                        onChange={(event) => setFullName(event.target.value)}
+                        required
+                        autoComplete="name"
+                        aria-invalid={nameInvalid}
+                        aria-describedby={describedBy}
+                        className={cn("pl-10 pr-3", nameInvalid && authFieldInvalidClass)}
                       />
                     </div>
                   </div>
-                  {(mode === "signup" || mode === "reset-password") && (
-                    <PasswordStrengthIndicator password={password} />
-                  )}
-                </div>
-              )}
+                ) : null}
 
-              {/* Confirm password */}
-              {(mode === "signup" || mode === "reset-password") && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="auth-confirm-password">{t("auth.confirmPasswordLabel")}</Label>
-                  <div className="relative">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                      <Lock className="h-4 w-4 text-muted-foreground/70" />
-                    </div>
-                    <Input
-                      id="auth-confirm-password"
-                      type={showConfirmPassword ? "text" : "password"}
-                      placeholder={t("auth.confirmPasswordPlaceholder")}
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      required
-                      minLength={6}
-                      className="pl-9 pr-10 bg-background/60"
-                    />
-                    <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                      <EyeToggle show={showConfirmPassword} onToggle={() => setShowConfirmPassword((v) => !v)} />
+                {mode !== "reset-password" ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="auth-email" className="text-[hsl(var(--landing-ink))]">
+                      {t("auth.emailLabel")}
+                    </Label>
+                    <div className="relative">
+                      <Mail className={authFieldIconClass} aria-hidden="true" />
+                      <AuthInput
+                        id="auth-email"
+                        type="email"
+                        placeholder={t("auth.emailPlaceholder")}
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        required
+                        autoComplete="email"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        autoFocus={mode === "login" || mode === "forgot-password"}
+                        aria-invalid={emailInvalid}
+                        aria-describedby={describedBy}
+                        className={cn("pl-10 pr-3", emailInvalid && authFieldInvalidClass)}
+                      />
                     </div>
                   </div>
-                </div>
-              )}
+                ) : null}
 
-              {/* Contextual hint */}
-              <p className="text-xs leading-5 text-muted-foreground">
-                {mode === "login" && t("auth.hintLogin")}
-                {mode === "signup" && t("auth.hintSignup")}
-                {mode === "forgot-password" && t("auth.hintForgot")}
-                {mode === "reset-password" && t("auth.hintReset")}
-              </p>
+                {mode !== "forgot-password" ? (
+                  <PasswordField
+                    id="auth-password"
+                    label={mode === "reset-password" ? t("auth.newPasswordLabel") : t("auth.passwordLabel")}
+                    value={password}
+                    onChange={setPassword}
+                    placeholder={mode === "reset-password" ? t("auth.newPasswordPlaceholder") : t("auth.passwordPlaceholder")}
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
+                    invalid={passwordInvalid}
+                    describedBy={describedBy}
+                    visible={showPassword}
+                    onToggleVisibility={() => {
+                      const next = !showPassword;
+                      setShowPassword(next);
+                      if (mode === "signup" || mode === "reset-password") setShowConfirmPassword(next);
+                    }}
+                    showStrength={mode === "signup" || mode === "reset-password"}
+                    labelAction={
+                      mode === "login" ? (
+                        <button
+                          type="button"
+                          onClick={() => switchMode("forgot-password")}
+                          className={authInlineActionClass}
+                        >
+                          {t("auth.forgotPassword")}
+                        </button>
+                      ) : null
+                    }
+                  />
+                ) : null}
 
-              {/* Error */}
-              {error && (
-                <div className="flex items-start gap-2.5 rounded-xl border border-red-500/20 bg-red-500/10 px-3.5 py-3 text-sm text-red-700 dark:text-red-400">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{error}</span>
-                </div>
-              )}
+                {(mode === "signup" || mode === "reset-password") ? (
+                  <PasswordField
+                    id="auth-confirm-password"
+                    label={t("auth.confirmPasswordLabel")}
+                    value={confirmPassword}
+                    onChange={setConfirmPassword}
+                    placeholder={t("auth.confirmPasswordPlaceholder")}
+                    autoComplete="new-password"
+                    invalid={confirmPasswordInvalid}
+                    describedBy={describedBy}
+                    visible={showConfirmPassword}
+                    onToggleVisibility={() => setShowConfirmPassword((value) => !value)}
+                    visibilityLabels={{
+                      show: t("auth.showConfirmPassword"),
+                      hide: t("auth.hideConfirmPassword"),
+                    }}
+                  />
+                ) : null}
 
-              {/* Success */}
-              {message && (
-                <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-3 text-sm text-emerald-700 dark:text-emerald-400">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{message}</span>
-                </div>
-              )}
+                <AuthFeedback error={error} message={message} hint={hint} />
 
-              {canResendConfirmation && (
+                {canResendConfirmation ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={cn(authOutlineButtonClass, "text-sm")}
+                    onClick={() => void handleResendConfirmation()}
+                    disabled={resendingConfirmation || !EMAIL_PATTERN.test(email.trim())}
+                    aria-busy={resendingConfirmation}
+                  >
+                    {resendingConfirmation ? (
+                      <>
+                        <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        {t("auth.resending")}
+                      </>
+                    ) : (
+                      <>
+                        <Mail className="h-4 w-4" aria-hidden="true" />
+                        {t("auth.resendButton")}
+                      </>
+                    )}
+                  </Button>
+                ) : null}
+
                 <Button
-                  className="w-full gap-2"
-                  type="button"
-                  variant="outline"
-                  onClick={() => void handleResendConfirmation()}
-                  disabled={resendingConfirmation || !EMAIL_PATTERN.test(email.trim())}
+                  type="submit"
+                  className={authPrimaryButtonClass}
+                  disabled={submitting}
+                  aria-busy={submitting}
                 >
-                  {resendingConfirmation ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-                  {resendingConfirmation ? t("auth.resending") : t("auth.resendButton")}
+                  {submitting ? (
+                    <>
+                      <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      {t("auth.processing")}
+                    </>
+                  ) : submitLabel}
                 </Button>
-              )}
-
-              {/* Submit */}
-              <Button className="w-full gap-2 font-semibold shadow-md shadow-primary/20 hover:shadow-lg transition-all" type="submit" disabled={submitting}>
-                {submitting ? (
-                  <>
-                    <LoaderCircle className="h-4 w-4 animate-spin" />
-                    {t("auth.processing")}
-                  </>
-                ) : submitLabel}
-              </Button>
-            </form>
-
-          </CardContent>
-        </Card>
-      </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      </main>
     </div>
   );
 }
